@@ -46,7 +46,7 @@ local testedApiListText = table.concat({
 
 local tbl2 = {
     Title = "Executor Tester | v2.8",
-    SubTitle = "by tj_t33j4y",
+    SubTitle = "by x1_Nd",
     TabWidth = 160,
     Size = UDim2.fromOffset(580, 520),
     Acrylic = false,
@@ -2195,7 +2195,7 @@ socialNetworksSection:AddButton(
     {
         Title = "Roblox",
         Callback = function()
-            func2("https://www.roblox.com/users/4742763526/profile", "Roblox Profile Link")
+            func2("https://www.roblox.com/users/?", "Roblox Profile Link")
         end,
     }
 )
@@ -2203,7 +2203,7 @@ socialNetworksSection:AddButton(
     {
         Title = "RScripts",
         Callback = function()
-            func2("https://rscripts.net/@tj_t33j4y", "RScripts Profile")
+            func2("https://rscripts.net/@?", "RScripts Profile")
         end,
     }
 )
@@ -2211,7 +2211,7 @@ socialNetworksSection:AddButton(
     {
         Title = "Scriptblox",
         Callback = function()
-            func2("https://scriptblox.com/u/tj_t33j4y", "Scriptblox Profile")
+            func2("https://scriptblox.com/u/?", "Scriptblox Profile")
         end,
     }
 )
@@ -2219,7 +2219,7 @@ socialNetworksSection:AddButton(
     {
         Title = "HaxHell",
         Callback = function()
-            func2("https://haxhell.com/user/tj_t33j4y", "HaxHell Profile")
+            func2("https://haxhell.com/user/?", "HaxHell Profile")
         end,
     }
 )
