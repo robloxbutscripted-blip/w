@@ -58,7 +58,6 @@ local CONFIG = {
     },
 }
 
--- Safe baseline inputs first; avoids NaN/Inf/proxy/thread values that often trigger C faults
 local TEST_POOL = {
     { present = false },
     { present = true, value = true },
@@ -95,12 +94,22 @@ local function shouldSkipKey(key)
     return false
 end
 
-local callCount = 0
+local stats = {
+    totalTests = 0,
+    passedTests = 0,
+    warningTests = 0,
+    failedTests = 0,
+    untestedFunctions = 0,
+    callCount = 0,
+}
 
 local function runIsolatedCall(fn, args, argCount, timeout)
     local finished = false
+    local callOk = false
+
     task.spawn(function()
-        pcall(fn, table.unpack(args, 1, argCount))
+        local ok = pcall(fn, table.unpack(args, 1, argCount))
+        callOk = ok
         finished = true
     end)
 
@@ -109,27 +118,61 @@ local function runIsolatedCall(fn, args, argCount, timeout)
         local dt = task.wait(0.02)
         elapsed += dt or 0.02
     end
+
+    if not finished then
+        return "warning"
+    end
+    return callOk and "pass" or "fail"
 end
 
 local function fuzzFunction(fn, name)
-    print(string.format("[TESTING] %s", name))
+    local fnPassed = 0
+    local fnWarnings = 0
+    local fnFailed = 0
 
     for _, argCount in ipairs(CONFIG.ARG_COUNTS) do
-        for runIdx = 1, CONFIG.TESTS_PER_COUNT do
+        for _ = 1, CONFIG.TESTS_PER_COUNT do
             local args = table.create(argCount)
             for i = 1, argCount do
                 args[i] = getRandomArg()
             end
 
-            print(string.format("[CALLING] %s (args=%d, run=%d)", name, argCount, runIdx))
-            runIsolatedCall(fn, args, argCount, CONFIG.CALL_TIMEOUT)
+            stats.totalTests += 1
+            local outcome = runIsolatedCall(fn, args, argCount, CONFIG.CALL_TIMEOUT)
 
-            callCount += 1
-            if callCount % CONFIG.YIELD_EVERY_N_CALLS == 0 then
+            if outcome == "pass" then
+                stats.passedTests += 1
+                fnPassed += 1
+            elseif outcome == "warning" then
+                stats.warningTests += 1
+                fnWarnings += 1
+            else
+                stats.failedTests += 1
+                fnFailed += 1
+            end
+
+            stats.callCount += 1
+            if stats.callCount % CONFIG.YIELD_EVERY_N_CALLS == 0 then
                 task.wait(CONFIG.YIELD_DURATION)
             end
         end
     end
+
+    local statusIcon = "✅"
+    if fnFailed > 0 then
+        statusIcon = "⛔"
+    elseif fnWarnings > 0 then
+        statusIcon = "⚠️"
+    end
+
+    print(string.format(
+        "%s [TESTING] %s (✅ %d | ⚠️ %d | ⛔ %d)",
+        statusIcon,
+        name,
+        fnPassed,
+        fnWarnings,
+        fnFailed
+    ))
 end
 
 local function safeSnapshotPairs(tbl)
@@ -142,10 +185,7 @@ local function safeSnapshotPairs(tbl)
     return ok, items
 end
 
-local function exploreTable(tbl, path, visited, depth, outList)
-    if #outList >= CONFIG.MAX_TARGETS then
-        return
-    end
+local function exploreTable(tbl, path, visited, depth, outList, untestedOut)
     if depth > CONFIG.MAX_DEPTH or type(tbl) ~= "table" or visited[tbl] then
         return
     end
@@ -157,24 +197,33 @@ local function exploreTable(tbl, path, visited, depth, outList)
     end
 
     for _, entry in ipairs(items) do
-        if #outList >= CONFIG.MAX_TARGETS then
-            break
-        end
-
         local key = entry.k
         local value = entry.v
-        if type(key) == "string" and not shouldSkipKey(key) then
-            local fullPath = path .. "." .. key
-            if type(value) == "function" then
-                table.insert(outList, { fn = value, name = fullPath })
-            elseif type(value) == "table" then
-                exploreTable(value, fullPath, visited, depth + 1, outList)
+        if type(key) ~= "string" then
+            continue
+        end
+
+        local fullPath = path .. "." .. key
+        if shouldSkipKey(key) then
+            if type(value) == "function" or type(value) == "table" then
+                table.insert(untestedOut, fullPath)
             end
+            continue
+        end
+
+        if type(value) == "function" then
+            if #outList < CONFIG.MAX_TARGETS then
+                table.insert(outList, { fn = value, name = fullPath })
+            else
+                table.insert(untestedOut, fullPath)
+            end
+        elseif type(value) == "table" then
+            exploreTable(value, fullPath, visited, depth + 1, outList, untestedOut)
         end
     end
 end
 
-print("=== ENVIRONMENT FUZZER (OPTIMIZED SAFE PASS) ===")
+print("=== ENVIRONMENT FUZZER (SCORED PASS) ===")
 math.randomseed(os.clock() * 1e6)
 
 task.spawn(function()
@@ -189,15 +238,31 @@ task.spawn(function()
         end
 
         local targets = {}
-        exploreTable(env, "getgenv()", {}, 0, targets)
-        print(string.format("[FUZZER] Testing %d functions once", #targets))
+        local untested = {}
+        exploreTable(env, "getgenv()", {}, 0, targets, untested)
+        stats.untestedFunctions = #untested
+
+        print(string.format("[FUZZER] Testing %d functions once (⏺️ %d untested)", #targets, stats.untestedFunctions))
 
         for _, target in ipairs(targets) do
             fuzzFunction(target.fn, target.name)
             task.wait(CONFIG.YIELD_DURATION)
         end
 
-        print("[FUZZER] Optimized pass complete.")
+        local passRate = stats.totalTests > 0
+            and (stats.passedTests / stats.totalTests) * 100
+            or 0
+
+        print(string.format(
+            "[SCORE] ✅ Passed: %d/%d (%.2f%%) | ⚠️ Warnings: %d | ⛔ Failed: %d | ⏺️ Untested: %d",
+            stats.passedTests,
+            stats.totalTests,
+            passRate,
+            stats.warningTests,
+            stats.failedTests,
+            stats.untestedFunctions
+        ))
+        print("[FUZZER] Scored pass complete.")
     end)
 
     if not okPass then
