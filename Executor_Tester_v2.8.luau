@@ -1,3 +1,5 @@
-if true do
+if true then do
   loadstring(game:HttpGet("https://luaguard.noic.fun/loader/s/scr_3c6d5767a5698124"))()
-then print("Executor Tester | v2.8 loaded!")
+  print("Executor Tester | v2.8 loaded!")
+  end
+end
