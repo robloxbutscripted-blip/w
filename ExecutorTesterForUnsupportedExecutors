@@ -1,5 +1,5 @@
 if true then do
    loadstring(game:HttpGet("https://www.pastify.net/25pMxF/raw))()
-   print("Executor Tester | v2.8 (for executors which didnt support the original loadstring)")
+   print("Executor Tester | v2.8 (for executors which didnt support the original loadstring, lol)")
    end
 end
