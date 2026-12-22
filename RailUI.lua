@@ -1009,7 +1009,7 @@ function RailUI.new(opts)
 	self.MonState = {} -- saved monitor state by id (position, size, mode, fit)
 	self.WindowsLocked = false -- dragging of all feature windows is off
 	self.FWHeight = nil -- chosen feature window height (nil = same as the main window)
-	self.HideRobloxUI = true -- hide the Roblox UI (incl. top bar) while the main window is open
+	self.HideRobloxUI = false -- hide the Roblox UI (incl. top bar) while the main window is open
 	self._rbx = nil -- what we hid (restored when the main window closes)
 	self._keepScroll = nil -- scroll positions that survive a rebuild
 	self._barHidden = false -- the bar slid away (main window is open)
