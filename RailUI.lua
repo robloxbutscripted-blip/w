@@ -306,7 +306,7 @@ end
 local Theme = {
 	Glass = Color3.fromRGB(22, 26, 40),
 	GlassTransparency = 0.25,
-	Item = Color3.new(1, 1, 1), -- white tint on glass
+	Item = Color3.new(17, 17, 17), -- white tint on glass
 	ItemTransparency = 0.93,
 	ItemHover = 0.86,
 	Inset = Color3.new(0, 0, 0),
