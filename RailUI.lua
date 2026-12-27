@@ -5239,6 +5239,7 @@ local ACCENT_PRESETS = {
 	{ Name = "Green", Color = Color3.fromRGB(80, 200, 120) },
 	{ Name = "Teal", Color = Color3.fromRGB(60, 200, 200) },
 	{ Name = "Silver", Color = Color3.fromRGB(215, 218, 230) },
+    { Name = "OLED", Color = Color3.fromRGB(1, 1, 1) },
 }
 local TINT_PRESETS = {
 	{ Name = "Midnight", Color = Color3.fromRGB(22, 26, 40) },
