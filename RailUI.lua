@@ -1,5 +1,96 @@
 --[[
-    RailUI v0.19.8 - liquid glass bar + main window for Universal Rail Hub (executor build)
+    RailUI v0.25.2 - liquid glass bar + main window for Universal Rail Hub (executor build)
+
+    v0.19.18: monitor screen edge
+      - only the outer frame goes up to the screen edge, the content keeps the frame's width (8 px) as a margin, also in full screen
+
+    v0.19.17: monitor header flips, content reaches the screen edge
+      - after letting go, the header (6 dots / title / X) goes to the top or the bottom of the content, whichever overlaps less
+      - the content can be dragged to the screen edges (frame and header may leave the screen while dragging)
+
+    v0.19.16: sliders, Roblox menu, auto blur
+      - no page rebuild while a slider is dragged (a callback that set another element destroyed the slider mid-drag)
+      - RobloxGui (holds the Roblox menu) is never hidden; hiding pauses while the menu is open
+      - "Auto" blur no longer guesses from the frame rate: graphics level Automatic counts as high
+
+    v0.19.15: automatic blur, no default shortcuts
+      - Blur mode "Auto" (default): device + graphics level decide between "Behind the UI" and "Full screen", also while running
+      - nothing is pinned to the bar on a first run; older save files lose their pins once
+
+    v0.19.14: monitor placement follows the content
+      - only the content box keeps clear of the bar / Roblox buttons (drag, snap, lock, dock to bar). the header and frame may
+        overlap them, so full screen shows the content exactly where it was dragged and toggling never moves it
+
+    v0.19.13: monitor look
+      - no black inset box any more: a monitor is the same glass as the bar (accent / tint / transparency apply), in
+        full screen the glass is fitted to the content
+
+    v0.19.12: monitor full screen + lock to bar
+      - full screen only hides the header (6 dots / title / X / line), the glass frame and the resize grip. the content keeps
+        exactly its size and image fit (the box no longer grows or takes the image's aspect ratio)
+      - 6-dot menu of a monitor: "Lock to bar" keeps it beside / above / below the bar, "Position at bar" picks the side
+        (Auto = where the most space is). API: mon:SetBarLock(on), mon:SetBarSide("Auto"|"Above"|"Below"|"Left"|"Right")
+
+    v0.25.2: rail:SetMorph(on), rail:SetMorphSpeed(1): off = the window fades in like before. a feature window that is moving to the other side of the
+      main window cannot be pressed or dragged until it has arrived
+    v0.25.1: the bar turns into the main window (and back): one shape on the way, moved by a spring, can be turned around at any moment
+    v0.25.0: dragging glides (bar, main window, feature windows, monitors); a feature window never lies on the main window anymore (offsets are
+      whole pixels, the window took the wrong side because of half a pixel); features-only view: box layout, size and centered text
+      (rail:SetTiles({ Layout = "beside", Size = 1.2, Center = false })); new home and search sign
+    v0.24.0: real icons: the icon font every Roblox client brings for its own menus (nothing is downloaded). for your own features:
+      AddFeature({ Icon = RailUI.Glyph.wrap("music-note") }). RailUI.Icons = the icons of the library. the old drawings stay as replacement
+      for a client without that font
+    v0.23.4: AddMonitor({ MinSize = Vector2.new(132, 84) }): how small this monitor may get. very low ones have the full screen button in
+      the header, so it never lies on the resize corner
+      "Hide Roblox UI while the menu is open" leaves the other windows and buttons of the hub alone: one that was switched off in the
+      menu came back when the menu was closed
+    v0.23.3: windows of entries that have no page: favorite star behind the name, like on a page. a long name gets a little smaller
+      before it is cut off
+    v0.23.2: "Auto" blur: phones and tablets (iOS too) always get the full screen blur, their clients do not render DepthOfField.
+      Settings -> "Blur mode" says which one is used right now and why. the full screen blur survives a replaced camera
+      windows of entries that have no page (AddFeature({ Window = id })): Pin button in the header like every other window.
+      long words for "Pin" (German, Russian) no longer stick out of the button: a pin icon instead
+    v0.23.1: page header: no room for name, star and pin switch in one row (narrow window, long name, long word for "Pin")
+      = the pin switch gets its own row below, the star no longer lies on the word
+    v0.23.0: custom windows: one that was opened while the main window was closed docks beside it as soon as the main window
+      opens (it used to lie on top) and goes back to the middle when it closes; a window the user dragged stays where it is.
+      small screens: the window gets narrower than its MinWidth instead of covering the main window. rotation / other
+      screen size: main window and docked window are fitted again
+    v0.22.0: every slider: the value stands in a text box (type your own value), a round x resets it to the default.
+      AddSlider({ Reset = value of the x (default: Default), Free = { min, max } = typed values may go beyond the track })
+    v0.21.3: monitors: Release = function(body, mon), called right before the body is destroyed
+    v0.21.2: option list of a dropdown with search has soft edges like every other scroll frame,
+      the lists end above the resize grip in the corner
+    v0.21.1: dropdowns: Search = true (search field, options scroll in a box), Format = function(option) return text, small end
+      (what the user sees; the value stays the option itself)
+    v0.21.0: order, tree, favorites
+      - AddFeature: Sort = number (position everywhere), Parent = any key + Short = "name" (indented under the entry above it
+        in the names view), Window = custom window id (tapping the entry / tile / pin opens that window), LookupKey
+      - the dot on an entry / tile is a switch: ring = off, filled = on. it does not open the page
+      - star (page heading, tiles) = favorite. Favorites and Last used (4) are groups at the top; last used only changes
+        when the main window opens. rail:SetFavorite(id, on), rail:IsFavorite(id), rail:MigrateId(old, new)
+    v0.20.4: features-only view: every status (AddStatus) is a tile of its own, right behind the feature it belongs to. it
+      opens in its own window (attach / drag away / collapse like a feature window) and keeps updating after main closed
+    v0.20.3: the arrows of the status column have straight arms and a sharp tip
+    v0.20.2: status column: two arrows in the middle of the right edge open / fold it (no round button any more).
+      - they and their strip are only there when the open feature has a status. right = opens, left = folds
+      - the main window has no width bars any more (the arrows sit there), the corner grip does width + height
+    v0.20.1: the status column extends the window to the side (open / folded), see below. no more growing the saved size
+    v0.20.0: status column + width grips
+      - rail:AddStatus({ Category = "Combat" or Features = { ids }, Title, Preview = function(box, ctx) end, Rows = function()
+        return { { "Name", true / false / "text" / number, Color3? }, { Section = "Teams" }, ... } end })
+        the main window (icons / icons + names view) gets a third column on the right while a feature of that status is
+        open: title, a preview box (ctx:Connect(signal, fn) runs only while the column is on screen) and live rows
+        (re-read 4x per second, redrawn only when something changed). booleans show On / Off, a Color3 shows a swatch
+      - the column EXTENDS the window to the side: the page keeps its width, the window gets wider by the column
+        (the left edge stays, it only moves left when the right side would leave the screen). the size the user chose
+        (corner / width grip) is never changed by it
+      - two modes: open and folded (a thin strip with a double arrow). open by itself when the screen has room for
+        window + column, folded when the window would have to get narrower for it. the arrows fold / opens
+        it by hand (kept for the session; opening it without room makes the page narrower, never the saved size)
+      - rail:SetStatusPanel(false) turns the column off (saved), rail:GetStatusPanel()
+      - custom windows: AddWindow({ ..., ResizeWidth = true, MinWidth = 300 }) adds two bars (width only) on the side away
+        from the main window. an attached window grows only into the free room next to the main window. the width is saved
 
     v0.19.8: custom windows (content of the host inside a normal feature window)
       - rail:AddWindow({ Id, Name, Width, Height, Build = function(body, w), Resize = function(body, width, height), Release = function(body) })
@@ -252,30 +343,54 @@ local GuiService = cloneref(game:GetService("GuiService"))
 
 local RailUI = {}
 RailUI.__index = RailUI
-RailUI.Version = "0.19.9"
+RailUI.Version = "0.25.2"
+RailUI.IconFont = true -- 0.24.0: RailUI.Glyph, RailUI.Icons
+RailUI.MonitorMinSize = true -- 0.23.4: AddMonitor({ MinSize = Vector2 })
+RailUI.StatusPanel = true -- 0.20.0: rail:AddStatus (status column in the main window); the hub checks these two
+RailUI.WidthGrip = true -- 0.20.0: width grip on the right edge of the main window / custom windows (ResizeWidth)
+RailUI.WindowDock = true -- 0.23.0: custom windows always end up beside the main window (opened before it, small screens, rotation)
+RailUI.SliderBox = true -- 0.22.0: sliders with a value box (typing) and a round x (reset); AddSlider({ Reset = 5, Free = { min, max } })
+RailUI.MonitorRelease = true -- 0.21.3: AddMonitor({ Release = function(body, mon) end })
+RailUI.DropdownFade = true -- 0.21.2: soft edges in the option list of a dropdown with search
+RailUI.DropdownSearch = true -- 0.21.1: AddDropdown({ Search = true, Format = function(option) return text, smallText end })
+RailUI.Tree = true -- 0.21.0: Sort / Parent / Short / Window on features, favorites, last used, quick switches
+RailUI.StatusTiles = true -- 0.20.4: status tile + window in the features-only view
+RailUI.StatusArrows = 2 -- 0.20.3: pointed double arrow on the right edge instead of the round fold button
+RailUI.StatusFold = true -- 0.20.1: status column extends the window to the side, open / folded
+RailUI.MonitorBarLock = true -- the hub checks these two to reject an older Gist build
+RailUI.MonitorGlass = true
+RailUI.MonitorOverlap = true
+RailUI.AutoBlur = true
+RailUI.SliderHold = true
+RailUI.HeaderFlip = true
+RailUI.MonitorEdge = true
 RailUI.CustomHeader = true -- custom windows support FullBleed / Header
 RailUI.CustomMinHeight = true -- custom windows support MinHeight
 RailUI.AntiFlicker = 2 -- hub checks this: in-place label updates, no page rebuild per SetText
 
 local MARGIN = 12 -- distance to the screen edge when snapped
 local FW_HEAD = 44 -- feature window: header height
+local STATUS_W, STATUS_GAP, STATUS_FOLD = 232, 17, 30 -- status column: width, gap + line before it, edge strip with the arrows (always there)
 local FW_RATIO = 3 -- main window : feature window width (3 = 3:1, 4 = 4:1)
 local FW_MIN_W, FW_MAX_W = 250, 320 -- the feature window never gets narrower / wider than this
 
 -- features-only grid, proportional: a tile keeps (about) its size, a wider window shows MORE columns instead of bigger tiles
-local GRID_TILE_W, GRID_GAP, GRID_PAD = 124, 8, 42 -- ideal tile width, gap, window width the tiles do not use (12 + 12 + 10 + 8)
-local function gridCols(w) -- window width -> columns (at least 2)
-	return math.max(math.floor((w - GRID_PAD + GRID_GAP) / (GRID_TILE_W + GRID_GAP) + 0.5), 2)
+local GRID_GAP, GRID_PAD = 8, 42 -- gap, window width the tiles do not use (12 + 12 + 10 + 8)
+local GRID_MIN = 298 -- narrowest main window in this view
+local TILE = { w = 124, h = 86, k = 1, beside = false, center = true } -- ideal size; k = size, beside = name next to the icon (rail:SetTiles)
+local function gridCols(w) -- window width -> columns
+	return math.max(math.floor((w - GRID_PAD + GRID_GAP) / (TILE.w + GRID_GAP) + 0.5), 1)
 end
 local function gridWidth(cols) -- columns -> window width that fits them exactly
-	return cols * GRID_TILE_W + (cols - 1) * GRID_GAP + GRID_PAD
+	return cols * TILE.w + (cols - 1) * GRID_GAP + GRID_PAD
 end
 local FW_MIN_H = 140
 -- blur modes (Settings -> "Blur mode"); the strength is the "Background blur" slider
-local BLUR_ORDER = { "screen", "region", "off" }
+local BLUR_ORDER = { "auto", "screen", "region", "off" }
 local BLUR_LABELS = {
+	auto = "Auto (device + graphics)",
 	screen = "Full screen (main UI open)",
-	region = "Behind the UI",
+	region = "Behind the UI (PC only)",
 	off = "Off",
 }
 local BLUR_DEFAULT_SIZE = 16 -- blur strength on a fresh install (0-24)
@@ -286,27 +401,36 @@ local function getEnv()
 	return (ok and env) or _G
 end
 
--- the blur that is on by default for this device:
--- iOS + PC -> region blur (DepthOfField is rendered there, PC needs graphics >= 8),
--- other touch-only devices -> full screen BlurEffect (an Android client was reported to skip DepthOfField)
-local function autoBlurMode()
-	if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
-		local okP, plat = pcall(function() return UserInputService:GetPlatform() end)
-		if okP and plat == Enum.Platform.IOS then return "region" end
-		return "screen"
-	end
+-- saved graphics level 1-10, 0 = Automatic, nil = not readable
+local function graphicsLevel()
 	local ok, lvl = pcall(function()
 		return UserSettings():GetService("UserGameSettings").SavedQualityLevel.Value
 	end)
-	if ok and type(lvl) == "number" and lvl > 0 and lvl < 8 then return "screen" end -- 0 = Automatic
-	return "region"
+	return (ok and type(lvl) == "number") and lvl or nil
+end
+
+-- does this client render the blur behind the UI (glass parts + DepthOfField)? only the PC clients do.
+-- iOS, Android, consoles and Linux ignore DepthOfField on every graphics level: the glass parts would cost frames and blur nothing
+local DOF_PLATFORMS = { Windows = true, UWP = true, OSX = true }
+local NO_PLATFORM = { None = true, [""] = true }
+local function rendersDof()
+	local ok, name = pcall(function() return UserInputService:GetPlatform().Name end)
+	if ok and type(name) == "string" and not NO_PLATFORM[name] then return DOF_PLATFORMS[name] == true end
+	-- the executor does not tell the platform: a touch screen without a mouse or keyboard is a phone or tablet
+	return not (UserInputService.TouchEnabled and not (UserInputService.KeyboardEnabled and UserInputService.MouseEnabled))
+end
+
+-- "Auto" blur: behind the UI where it is rendered (PC, graphics level 8+), everything else gets the full screen BlurEffect
+local function autoBlurMode(highGfx, mobile)
+	if mobile or not rendersDof() then return "screen" end
+	return highGfx and "region" or "screen"
 end
 
 --// theme ------------------------------------------------------------------
 local Theme = {
-	Glass = Color3.fromRGB(1, 1, 1),
-	GlassTransparency = 0.25,
-	Item = Color3.new(17, 17, 17), -- white tint on glass
+	Glass = Color3.fromRGB(22, 26, 40),
+	GlassTransparency = 0.45,
+	Item = Color3.new(1, 1, 1), -- white tint on glass
 	ItemTransparency = 0.93,
 	ItemHover = 0.86,
 	Inset = Color3.new(0, 0, 0),
@@ -325,7 +449,7 @@ local DEFAULT_THEME = { Accent = Theme.Accent, Glass = Theme.Glass, GlassTranspa
 local STRINGS = {
 	en = {
 		search = "Search…", noResults = "No results", pinHeader = "ADD SHORTCUTS",
-		addShortcut = "Add shortcut", pinned = "Pinned", pin = "Pin", general = "General", run = "RUN",
+		favorites = "Favorites", recent = "Last used", addShortcut = "Add shortcut", pinned = "Pinned", pin = "Pin", general = "General", run = "RUN",
 		posHeader = "WINDOW", animLabel = "Hover animation", modeSnap = "Slide to side", modeCorner = "Slide to corner", modeFree = "Free move",
 		modeLock = "Locked", active = "ACTIVE",
 		enabled = "Enabled", runFeature = "Run", keybind = "Keybind", pinToBar = "Pin to bar",
@@ -348,14 +472,14 @@ local STRINGS = {
 		setupDone = "You're all set", setupDoneSub = "Everything can be changed later in Settings.",
 		setupDoneText = "Home opens the main window.\nPress %s to hide or show the UI.\nSettings holds everything you just picked.",
 		skip = "Skip", back = "Back", continue_ = "Continue", getStarted = "Get started",
-		settings = "Settings", secInterface = "Interface", secTheme = "Theme", secHub = "Hub",
+		morph = "Bar to menu", morphSpeed = "Menu speed", tileLayout = "Box layout", tileAbove = "Icon above name", tileBeside = "Icon next to name", tileSize = "Box size", tileCenter = "Centered text", settings = "Settings", secInterface = "Interface", secTheme = "Theme", secHub = "Hub",
 		runSetup = "Run setup", start = "START", resetTheme = "Reset theme", reset = "RESET",
 	},
 }
 -- other languages: add STRINGS.xx = { ... }, missing keys fall back to English
 STRINGS.de = {
 	search = "Suchen…", noResults = "Keine Ergebnisse", pinHeader = "SHORTCUTS HINZUFÜGEN",
-	addShortcut = "Shortcut hinzufügen", pinned = "Angeheftet", pin = "Anheften", general = "Allgemein", run = "START",
+	favorites = "Favoriten", recent = "Zuletzt benutzt", addShortcut = "Shortcut hinzufügen", pinned = "Angeheftet", pin = "Anheften", general = "Allgemein", run = "START",
 	posHeader = "FENSTER", animLabel = "Hover-Animation", modeSnap = "An den Rand gleiten", modeCorner = "In die Ecke gleiten",
 	modeFree = "Frei bewegen", modeLock = "Fixiert", active = "AKTIV",
 	enabled = "Aktiviert", runFeature = "Ausführen", keybind = "Taste", pinToBar = "An Leiste anheften",
@@ -378,12 +502,12 @@ STRINGS.de = {
 	setupDone = "Alles bereit", setupDoneSub = "Alles lässt sich später in den Einstellungen ändern.",
 	setupDoneText = "Home öffnet das Hauptfenster.\nMit %s blendest du die UI aus oder ein.\nDie Einstellungen enthalten alles, was du gerade gewählt hast.",
 	skip = "Überspringen", back = "Zurück", continue_ = "Weiter", getStarted = "Los geht's",
-	settings = "Einstellungen", secInterface = "Oberfläche", secTheme = "Design", secHub = "Hub",
+	morph = "Leiste zu Menü", morphSpeed = "Menü-Tempo", tileLayout = "Box-Aufbau", tileAbove = "Icon über dem Namen", tileBeside = "Icon neben dem Namen", tileSize = "Box-Größe", tileCenter = "Text zentriert", settings = "Einstellungen", secInterface = "Oberfläche", secTheme = "Design", secHub = "Hub",
 	runSetup = "Einrichtung starten", start = "START", resetTheme = "Design zurücksetzen", reset = "ZURÜCK",
 }
 STRINGS.ru = {
 	search = "Поиск…", noResults = "Ничего не найдено", pinHeader = "ДОБАВИТЬ ЯРЛЫКИ",
-	addShortcut = "Добавить ярлык", pinned = "Закреплено", pin = "Закрепить", general = "Общее", run = "ПУСК",
+	favorites = "Избранное", recent = "Недавние", addShortcut = "Добавить ярлык", pinned = "Закреплено", pin = "Закрепить", general = "Общее", run = "ПУСК",
 	posHeader = "ОКНО", animLabel = "Анимация наведения", modeSnap = "К краю экрана", modeCorner = "В угол экрана",
 	modeFree = "Свободно", modeLock = "Закреплено", active = "АКТИВНО",
 	enabled = "Включено", runFeature = "Запустить", keybind = "Клавиша", pinToBar = "Закрепить на панели",
@@ -406,7 +530,7 @@ STRINGS.ru = {
 	setupDone = "Всё готово", setupDoneSub = "Всё можно изменить позже в настройках.",
 	setupDoneText = "Home открывает главное окно.\nНажмите %s, чтобы скрыть или показать UI.\nВ настройках есть всё, что вы выбрали.",
 	skip = "Пропустить", back = "Назад", continue_ = "Далее", getStarted = "Начать",
-	settings = "Настройки", secInterface = "Интерфейс", secTheme = "Тема", secHub = "Хаб",
+	morph = "Панель в меню", morphSpeed = "Темп меню", tileLayout = "Вид блоков", tileAbove = "Иконка над именем", tileBeside = "Иконка рядом с именем", tileSize = "Размер блоков", tileCenter = "Текст по центру", settings = "Настройки", secInterface = "Интерфейс", secTheme = "Тема", secHub = "Хаб",
 	runSetup = "Запустить настройку", start = "СТАРТ", resetTheme = "Сбросить тему", reset = "СБРОС",
 }
 for lang, t in pairs(STRINGS) do
@@ -739,7 +863,7 @@ local function glassLayer(parent, radius, opts)
 	return g
 end
 
---// icons (pure frames, no asset ids) ----------------------------------------
+--// drawn icons (pure frames, no asset ids): what a client without the icon font sees, see "real icons" below --------------------
 local function stick(p, w, h, x, y, rot, col)
 	return create("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y),
@@ -845,10 +969,61 @@ function Icons.FullscreenExit(p, c)
 		end
 	end
 end
+-- pushpin, slightly tilted
+function Icons.Pin(p, c)
+	p.Rotation = 40
+	stick(p, 9, 2, 10, 2.8, 0, c)
+	stick(p, 5.5, 6, 10, 6.4, 0, c)
+	stick(p, 13, 2, 10, 10.4, 0, c)
+	stick(p, 1.8, 7, 10, 14.4, 0, c)
+end
 -- two short bars: height-only grip (bottom center of a feature window)
 function Icons.ResizeBar(p, c)
 	stick(p, 16, 2, 10, 7.5, 0, c)
 	stick(p, 16, 2, 10, 12.5, 0, c)
+end
+function Icons.ResizeBarV(p, c) -- two vertical bars: width grip
+	stick(p, 2, 16, 7.5, 10, 0, c)
+	stick(p, 2, 16, 12.5, 10, 0, c)
+end
+
+-- five-pointed star, 20 x 20. filled: the inside is closed with bars
+function Icons.Star(p, c, filled)
+	local pts = {}
+	for i = 0, 9 do
+		local r = i % 2 == 0 and 7.6 or 3.3
+		local a = math.rad(-90 + i * 36)
+		pts[i + 1] = { 10 + r * math.cos(a), 10.6 + r * math.sin(a) }
+	end
+	for i = 1, 10 do
+		local a, b = pts[i], pts[i % 10 + 1]
+		local dx, dy = b[1] - a[1], b[2] - a[2]
+		stick(p, math.sqrt(dx * dx + dy * dy) + 1, 1.6, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, math.deg(math.atan2(dy, dx)), c)
+	end
+	if filled then
+		for i = 1, 9, 2 do -- tips
+			local a = pts[i]
+			local dx, dy = 10 - a[1], 10.6 - a[2]
+			stick(p, 6, 2.6, a[1] + dx * 0.55, a[2] + dy * 0.55, math.deg(math.atan2(dy, dx)), c)
+		end
+		dot(p, 10, 10.6, 7, c)
+	end
+end
+
+-- double arrow like the character "》", a bit more pointed: straight thin arms that meet in a sharp tip.
+-- dir 1 = pointing right, -1 = left. p is 20 x 32
+function Icons.EdgeArrows(p, c, dir)
+	local HALF, DEPTH, GAP, TH = 13, 9.5, 6.5, 1.8 -- half height, tip depth, distance between the two, line thickness
+	local len = math.sqrt(HALF * HALF + DEPTH * DEPTH)
+	local miter = TH / 2 * (DEPTH / HALF) -- both arms run on into the tip: no notch on the outside
+	local ux, uy = DEPTH / len, HALF / len
+	for _, off in ipairs({ -GAP / 2, GAP / 2 }) do
+		for _, side in ipairs({ -1, 1 }) do -- upper / lower arm
+			local mx = off + (ux * miter) / 2 -- center of the arm (tip at off + DEPTH / 2)
+			local my = side * (HALF / 2 - (uy * miter) / 2)
+			stick(p, len + miter, TH, 10 + dir * mx, 16 + my, math.deg(math.atan2(-side * uy, dir * ux)), c)
+		end
+	end
 end
 
 local function iconHolder(parent)
@@ -908,6 +1083,196 @@ function TabIcons.Sliders(p, c)
 		stick(p, 16, 2, 10, y, 0, c)
 		dot(p, ({ 6.5, 13.5, 8.5 })[i], y, 5, c)
 	end
+end
+
+function TabIcons.Status(p, c) -- pulse line
+	stick(p, 4.5, 2, 3.6, 10.5, 0, c)
+	stick(p, 7, 2, 6.8, 7.6, -63, c)
+	stick(p, 11.5, 2, 10.2, 10, 68, c)
+	stick(p, 5.5, 2, 13.2, 12.8, -63, c)
+	stick(p, 4, 2, 16.2, 10.5, 0, c)
+end
+--// real icons ---------------------------------------------------------------------------------------------------------------
+-- every Roblox client brings the icon font of its own menus ("BuilderIcons"): nothing is downloaded, no asset ids. a label whose text
+-- is the NAME of an icon shows that icon. every name is measured once; where a client does not have the font or that icon, the drawing
+-- made of frames (above) takes its place.
+--   RailUI.Glyph.put(holder, name, color, draw, filled, fill): icon into a holder of 20 x 20. draw(holder, color) = the replacement,
+--     filled = the solid version, fill = as big as the holder instead of 20 px
+--   RailUI.Glyph.wrap(name, draw, filled): the same as a drawing function (holder, color)
+--   RailUI.Glyph.fade(holder, transparency) / .paint(holder, color): font icon or drawing, both work
+local Glyph = { faces = nil, known = {}, exact = true } -- faces: { regular, filled }, nil = still looking, false = no icon font here
+RailUI.Glyph = Glyph
+do
+	local FILES = {
+		"rbxasset://LuaPackages/Packages/_Index/BuilderIcons/BuilderIcons/BuilderIcons.json", -- part of the client
+		"rbxassetid://130261411116703", -- the copy the Roblox menus fall back to
+	}
+	local waiting, asked = {}, {} -- waiting: holder -> what it shows as soon as that is known
+	-- an icon is exactly as wide as the font is high. letters that form no icon are invisible (width 0), any other font is much wider
+	local function one(text, face)
+		local ok, w = pcall(function()
+			local p = Instance.new("GetTextBoundsParams")
+			p.Text, p.Font, p.Size, p.Width = text, face, 40, 4000
+			return TextService:GetTextBoundsAsync(p).X / 40
+		end)
+		return ok and math.abs(w - 1) < 0.2
+	end
+	local PICTURES = { -- PNG 96 x 96, white
+		["house"] = "iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAQAAABIkb+zAAACoUlEQVR42u2c33WDIBSHf8npAqzACnQEV8gKWcGMkI5gR6AjxBHiCGYEHYE+9KUq4Y/hAj29N09JMd7PwCeHKz0Y/O04ggEY4KV4I/xuBQUBYMaAgewshuIlTWcm8zsm0xlJcS6K9FvzLNr6AYS5GVfcjKgZQJq78cU9bVdKmb4yowmJ0agaAZrVsHXFZE6pzntINJVocbV82mMAoNBY/nbBRz0a7axXufH8Ol0dXUgYbe3ncjW8Rxon0XjnbknMLtiXnUThHR3Z1VQpAHvPvkbfpV9y0v70z1ZB+lM5WbHb3AA+77g7XkIn0XnHPfSTOYnSO/GTvh1OovZOfDdUlAB7vEPspBzeIXVSHu8QOimXd8iclM87RE7K6x0CJ+X2TnIn5fdOYieV8E5SJ8UNq5Fmde0VJz37mluORamoi6djANos3nG9dOhYsP+IWVY1dzhJhgF0Gb3jdlLAYLYdOGX1TsxdaAoBUCvqcun/ICxjc2c+Wuoqy8XBvmgFqV/VdpS/RiYW74biRbDekV0AQG0huMzKABXXiQUayIB2D/SYawMQ6HCKaP+JSxqIY6Ka/BiVPnDGfev0UgACtx3yldAplJ0CoNuZiLQWBrMDiMjOs+xIojxAU/DoJBaSq7lT701ZPT26CIBYTb0unvbXBYDgqQQDMAADMAADMAADMAADMAADMAADMAADMEAlAHPV+c6xAKp4yk0swLA6vCmcvnKXfW0AS0pdEKGBXl3/IWRt9AtnLMsXg6OqpVbvWviqOWHtxebqA1/bZrZdTBJjpQP4HY8QjT68K8xl4mObPhDzxFTZ0LEP/enK0hfxj122lSQ/uR54i93YnD95z0bqkL2UP1vLhbPMJAE8gqchIe3nsK3sB/6/EgzAAAzAAP8a4BvjYUlbcxyL/gAAAABJRU5ErkJggg==",
+		["magnifying-glass"] = "iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAQAAABIkb+zAAADH0lEQVR42u2c4XXjIAyAlbxbgI7ACqzACl7BK9AR0hGygjtCPII9QjKCPQL9cdd3zwbbICSMW4t/TYL5EBKKpPRi4dhyhRPgBDgBToATIEH+EM6lQIIAAAEAIwCM0MOrfAAJGjQokAuvv6CFHlo2FIsfwta2s6HytMYKC9QD+0FlG4uRxqr9ASRy8f8h5H4Awt4shdypjlPswXlaKnnSHKZLRDht4Lb6+rfbHP+5UgkKxOon3uEjnxdqVvbybquFIyFsZe8remvyHCFhH4sL0EEz6MUNeKRZQ9jyuwVDlCTeq0tBCHnTw/tQhbw/Oq8WGAF8u3ZLOrc3SlvYeoNxHjUEnvp1ixiceQ0HgPIsnyYU8N0oihpAOA8ZCIMA6WjhiTHmmLM6EAdiykG4UQK4x0eTB8PaeYakA2hIPU+olhsqAOX4fWAaXZoOQvdfsQGoNB0s+Z950ACMY75ZIh3ApJpWpEOdSp0O0NGGvJE66FIBJLv73HKnERr3Zea0k9fhlhbGWYosKbWoZpPnkM+VLYwG0DsAtFgA35f66Z/eZurlEQHDdF14DchZpmHMooH5cyQeYGoBfbY8eY8z46tHmVMflEvGlVUcosAxUlVoBMW0v1EDZDUy5E4QOFKU5svRgODRgNwJ4IUH6LFhVXKNEwXwA0OJOb3Osv8ae31eKSNDMoA2DaDfAaCiBGidSjz//gtsCOm3gekENTtAPVv+K7XIZ7KltZjSKoK6lpg7sZUztag5Uos/ILl7+PS6a1ocGbqKs8Bx+BITd5FPe3ouxJHKrJa/zMpX6K5yFbrztRowAiw1e2jkyV/uczS5221im/e2Ox3NERueEhEoWs6GzZazIaIZ0Byr6Q88c8a1Au7edmnStFBC42sSQhmtxwkI+Zu/ZeCNH4hQTvs9EoHiK/l6b+7fvt6QKw+FEONGt3/LoRJ/gmIQTtWWNaK1UBpANEJ5AJEIJQJEIZQJEIFQKoAfoT4SgB9BhnRslSIf8L5RCCm+Uu9DKPwi2zpI8kg28D3qNSOmjIX4REIFAJ++yOpy/l+JE+AEOAFOgF8N8AXQageGw17/TwAAAABJRU5ErkJggg==",
+	}
+	local files, seen = {}, {} -- seen: this picture really appeared once
+	local function picture(name)
+		if not PICTURES[name] then return nil end
+		if files[name] == nil then
+			files[name] = false
+			pcall(function()
+				local abc, out, bits, n = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", {}, 0, 0
+				for c in PICTURES[name]:gmatch("[%w%+/]") do
+					bits, n = bits * 64 + abc:find(c, 1, true) - 1, n + 6
+					if n >= 8 then
+						n -= 8
+						local v = math.floor(bits / 2 ^ n)
+						out[#out + 1] = string.char(v)
+						bits -= v * 2 ^ n
+					end
+				end
+				if not isfolder("RailHub") then makefolder("RailHub") end
+				if not isfolder("RailHub/icons") then makefolder("RailHub/icons") end
+				local path = "RailHub/icons/" .. name .. "_1.png"
+				writefile(path, table.concat(out))
+				files[name] = getcustomasset(path) or false
+			end)
+		end
+		return files[name] or nil
+	end
+	local function place(holder, q)
+		waiting[holder] = nil
+		local file = picture(q.name)
+		if file then
+			local img = create("ImageLabel", {
+				Name = "__im", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = q.fill and UDim2.fromScale(1, 1) or UDim2.fromOffset(20, 20),
+				BackgroundTransparency = 1, BorderSizePixel = 0, Image = file, ImageColor3 = q.color, ScaleType = Enum.ScaleType.Fit, ZIndex = holder.ZIndex, Parent = holder,
+			})
+			if seen[q.name] or img.IsLoaded then
+				seen[q.name] = true
+				return
+			end
+			task.spawn(function() -- until it is there: the sign of the font below
+				local t0 = os.clock()
+				while img.Parent and not img.IsLoaded and os.clock() - t0 < 10 do task.wait(0.05) end
+				if not img.Parent then return end
+				if not img.IsLoaded then
+					files[q.name] = false
+					img:Destroy()
+					return
+				end
+				seen[q.name] = true
+				for _, d in ipairs(holder:GetChildren()) do
+					if d ~= img and d:IsA("GuiObject") then d:Destroy() end
+				end
+			end)
+		end
+		if Glyph.faces and Glyph.known[q.key] then
+			create("TextLabel", {
+				Name = "__ic", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = q.fill and UDim2.fromScale(1, 1) or UDim2.fromOffset(20, 20),
+				BackgroundTransparency = 1, BorderSizePixel = 0, Text = q.name, TextColor3 = q.color, TextSize = 20, TextScaled = q.fill == true,
+				FontFace = Glyph.faces[q.filled and 2 or 1], AutoLocalize = false, ZIndex = holder.ZIndex, Parent = holder,
+			})
+		elseif q.draw then
+			q.draw(holder, q.color)
+			if q.late then -- the caller is long gone: above what is behind it
+				for _, d in ipairs(holder:GetDescendants()) do
+					if d:IsA("GuiObject") then d.ZIndex = holder.ZIndex end
+				end
+			end
+		end
+	end
+	local settle
+	function settle()
+		local list = {}
+		for holder, q in pairs(waiting) do table.insert(list, { holder, q }) end
+		for _, e in ipairs(list) do
+			local holder, q = e[1], e[2]
+			if waiting[holder] ~= q then -- drawn anew in the meantime
+			elseif Glyph.faces == false or Glyph.known[q.key] ~= nil then
+				pcall(place, holder, q)
+			elseif Glyph.faces and not asked[q.key] then
+				local key = q.key
+				asked[key] = true
+				local function answer(good)
+					if Glyph.known[key] ~= nil then return end
+					Glyph.known[key] = good
+					settle()
+				end
+				task.spawn(function() answer(not Glyph.exact or one(q.name, Glyph.faces[q.filled and 2 or 1])) end)
+				if Glyph.known[key] == nil then task.delay(4, answer, false) end -- no answer: the drawing
+			end
+		end
+	end
+	function Glyph.put(holder, name, color, draw, filled, fill)
+		local q = { name = name, color = color, draw = draw, filled = filled, fill = fill, key = filled and name .. "*" or name }
+		if Glyph.faces == false or Glyph.known[q.key] ~= nil then return place(holder, q) end
+		waiting[holder] = q
+		if Glyph.faces then settle() end -- the font is loaded: the answer comes at once
+		q.late = true
+	end
+	function Glyph.wrap(name, draw, filled)
+		return function(p, c) Glyph.put(p, name, c, draw, filled) end
+	end
+	local function each(holder, value, image, label, frame, line)
+		for _, d in ipairs(holder:GetDescendants()) do
+			if d.Name == "__im" then d[image] = value elseif d.Name == "__ic" then label(d) elseif d:IsA("UIStroke") then line(d) elseif d:IsA("GuiObject") then frame(d) end
+		end
+	end
+	function Glyph.paint(holder, color)
+		if waiting[holder] then waiting[holder].color = color end
+		each(holder, color, "ImageColor3", function(l) l.TextColor3 = color end, function(f) f.BackgroundColor3 = color end, function(s) s.Color = color end)
+	end
+	function Glyph.fade(holder, t) -- drawings made of filled frames
+		each(holder, t, "ImageTransparency", function(l) l.TextTransparency = t end, function(f) f.BackgroundTransparency = t end, function(s) s.Transparency = t end)
+	end
+	task.spawn(function()
+		for _, file in ipairs(FILES) do
+			local faces, answer
+			task.spawn(function()
+				pcall(function()
+					local got = { Font.new(file, Enum.FontWeight.Regular, Enum.FontStyle.Normal), Font.new(file, Enum.FontWeight.Bold, Enum.FontStyle.Normal) }
+					if one("x", got[1]) then faces = got end -- only in this font an x is as wide as it is high
+				end)
+				answer = true
+			end)
+			local t0 = os.clock()
+			while not answer and os.clock() - t0 < 4 do task.wait() end
+			if faces then
+				Glyph.exact = one("crosshairs", faces[1]) -- false = this client measures letter by letter: then no name can be checked
+				Glyph.faces = faces
+				break
+			end
+		end
+		Glyph.faces = Glyph.faces or false
+		settle()
+	end)
+
+	function Icons.Undo(p, c) -- small cross of the reset button in a slider
+		stick(p, 10, 2, 10, 10, 45, c)
+		stick(p, 10, 2, 10, 10, -45, c)
+	end
+	for k, name in pairs({
+		Home = "house", Search = "magnifying-glass", Plus = "plus-large", Close = "x", Grip = "six-dots-two-column-grid", Lock = "lock-closed",
+		ChevronRight = "chevron-small-right", ChevronDown = "chevron-small-down", ChevronUp = "chevron-small-up",
+		ChevronLeft = "chevron-small-left", ViewIcons = "three-dots-vertical", ViewList = "list-bulleted", Fullscreen = "frame-expanded",
+		FullscreenExit = "frame-collapsed", Pin = "pin", Undo = "x-small",
+	}) do Icons[k] = Glyph.wrap(name, Icons[k]) end
+	for k, name in pairs({
+		Move = "double-chevron-large-right", Eye = "eye", Crosshair = "crosshairs", Dots = "three-dots-horizontal", Grid = "four-squares-grid",
+		Person = "person", Sliders = "three-sliders-horizontal", Status = "chart-line",
+	}) do TabIcons[k] = Glyph.wrap(name, TabIcons[k]) end
+	local star = Icons.Star
+	function Icons.Star(p, c, filled)
+		Glyph.put(p, "star", c, function(h, col) star(h, col, filled) end, filled)
+	end
+	RailUI.Icons = Icons
 end
 
 local TAB_ICON_RULES = {
@@ -977,7 +1342,7 @@ function RailUI.new(opts)
 	self._dialog = nil
 	self._destroyed = false
 	self._sw = {} -- last rendered switch state per feature (for knob animation)
-	self._autoPin = true -- first run: auto-pin the first tabs
+	self._autoPin = false -- nothing is pinned until the user does it
 	self._autoSeen = {}
 	self._hasTabs = false
 	self._searchFocus = false
@@ -1008,15 +1373,21 @@ function RailUI.new(opts)
 	self._lastSurface = {} -- key -> panel (bar / main window / feature window / popup) the toggle was last used in
 	self.MonState = {} -- saved monitor state by id (position, size, mode, fit)
 	self.WindowsLocked = false -- dragging of all feature windows is off
+	self.MorphOn, self.MorphSpeed = true, 1 -- the bar turns into the main window
+	self.TileLayout, self.TileSize, self.TileCenter = "above", 1, true -- boxes of the features-only view
+	self:SetTiles({})
 	self.FWHeight = nil -- chosen feature window height (nil = same as the main window)
-	self.HideRobloxUI = false -- hide the Roblox UI (incl. top bar) while the main window is open
+	self.HideRobloxUI = true -- hide the Roblox UI (incl. top bar) while the main window is open
 	self._rbx = nil -- what we hid (restored when the main window closes)
 	self._keepScroll = nil -- scroll positions that survive a rebuild
 	self._barHidden = false -- the bar slid away (main window is open)
 	-- "screen" (full screen, only while the main UI is open) | "region" (only behind the UI, needs DepthOfField) | "off"
-	-- on by default: touch-only devices start with "screen" (DepthOfField is not rendered there), PC with "region".
+	-- on by default: phones and tablets use "screen" (DepthOfField is not rendered there), PC "region".
 	-- a choice the user made (saved as blurTouched) overrides this in _load
-	self.BlurMode = autoBlurMode()
+	local lvl = graphicsLevel()
+	self._gfxHigh = not lvl or lvl == 0 or lvl >= 8 -- 0 = Automatic counts as high
+	self.BlurAuto = true
+	self.BlurMode = autoBlurMode(self._gfxHigh)
 	self._blurTouched = false
 	self._dof = nil -- DepthOfField of the region blur
 	self._blurCam = nil -- camera the blur parts / DepthOfField hang in
@@ -1056,6 +1427,12 @@ function RailUI.new(opts)
 	self.NoConfigs = opts.NoConfigs == true -- the host (Universal Rail Hub) brings its own config manager
 	self.OnLanguage = opts.OnLanguage
 	self._setupPending = false
+	self._statusDefs = {} -- AddStatus definitions
+	self.StatusOn = true -- status column in the main window (SetStatusPanel), saved
+	self.Favorites = {} -- feature ids, in the order they were added (saved)
+	self.Recent = {} -- last used feature ids, newest first (saved)
+	self._recentShown = {}
+	self.CustomW = {} -- custom window id -> width the user dragged (ResizeWidth), saved
 
 	self:_load()
 	if opts.Language and STRINGS[opts.Language] and (opts.ForceLanguage or not self.SetupDone) then self.Language = opts.Language end
@@ -1105,7 +1482,8 @@ function RailUI:_load()
 		end
 	end)
 	if ok and type(data) == "table" then
-		if type(data.pinnedFeatures) == "table" then
+		-- saves from before 0.19.15 hold the automatically pinned shortcuts: dropped once
+		if data.noAutoPin == true and type(data.pinnedFeatures) == "table" then
 			self.Pinned = data.pinnedFeatures
 			self._autoPin = false
 		end
@@ -1123,6 +1501,9 @@ function RailUI:_load()
 		if type(data.anim) == "number" then self.AnimTime = math.clamp(data.anim, 0, 1) end
 		if type(data.barScale) == "number" then self.BarScale = math.clamp(data.barScale, 0.7, 1.4) end
 		if type(data.glassButtons) == "boolean" then self.GlassButtons = data.glassButtons end
+		if type(data.morph) == "boolean" then self.MorphOn = data.morph end
+		if type(data.morphSpeed) == "number" then self.MorphSpeed = math.clamp(data.morphSpeed, 0.25, 2) end
+		self:SetTiles({ Layout = data.tileLayout, Size = data.tileSize, Center = data.tileCenter })
 		if type(data.windowsLocked) == "boolean" then self.WindowsLocked = data.windowsLocked end
 		if type(data.hideRobloxUI) == "boolean" then self.HideRobloxUI = data.hideRobloxUI end
 		if type(data.fwHeight) == "number" and data.fwHeight >= FW_MIN_H then self.FWHeight = data.fwHeight end
@@ -1139,7 +1520,11 @@ function RailUI:_load()
 		if data.blurTouched == true then
 			self._blurTouched = true
 			if type(data.blur) == "number" then self.BlurSize = math.clamp(data.blur, 0, 24) end
-			if data.blurMode == "screen" or data.blurMode == "region" or data.blurMode == "off" then self.BlurMode = data.blurMode end
+		end
+		-- a fixed blur mode only if it was picked in "Blur mode" ("off" from older saves stays off)
+		local fixed = data.blurAuto == false or (data.blurAuto == nil and data.blurTouched == true and data.blurMode == "off")
+		if fixed and (data.blurMode == "screen" or data.blurMode == "region" or data.blurMode == "off") then
+			self.BlurAuto, self.BlurMode = false, data.blurMode
 		end
 		-- offsets from before v0.15.4 were tuned to hide the inset error: only trust ones saved after the fix
 		if data.blurAlignVer == 2 then
@@ -1163,6 +1548,19 @@ function RailUI:_load()
 		end
 		if type(data.mainNarrowW) == "number" and data.mainNarrowW > 0 then self.MainNarrowW = data.mainNarrowW end
 		if type(data.monitors) == "table" then self.MonState = data.monitors end
+		for key, name in pairs({ favorites = "Favorites", recent = "Recent" }) do
+			if type(data[key]) == "table" then
+				for _, id in ipairs(data[key]) do
+					if type(id) == "string" and not table.find(self[name], id) then table.insert(self[name], id) end
+				end
+			end
+		end
+		if type(data.statusPanel) == "boolean" then self.StatusOn = data.statusPanel end
+		if type(data.customW) == "table" then
+			for k, v in pairs(data.customW) do
+				if type(k) == "string" and type(v) == "number" and v >= 200 then self.CustomW[k] = v end
+			end
+		end
 		if type(data.fx) == "number" and type(data.fy) == "number" then
 			self.Frac = { x = math.clamp(data.fx, 0, 1), y = math.clamp(data.fy, 0, 1) }
 		end
@@ -1175,14 +1573,17 @@ function RailUI:_save()
 		local dir = self.SaveFile:match("^(.*)/[^/]+$")
 		if dir and typeof(isfolder) == "function" and not isfolder(dir) then makefolder(dir) end
 		writefile(self.SaveFile, HttpService:JSONEncode({
-			pinnedFeatures = self.Pinned, language = self.Language, autoload = self.Autoload or "",
+			pinnedFeatures = self.Pinned, noAutoPin = true, blurAuto = self.BlurAuto, language = self.Language, autoload = self.Autoload or "",
 			toggleKey = self.ToggleKey and self.ToggleKey.Name or "none",
 			barScale = self.BarScale, glassButtons = self.GlassButtons, mainW = self.MainSize and self.MainSize.X or 0,
 			mainH = self.MainSize and self.MainSize.Y or 0, mainNarrowW = self.MainNarrowW or 0, windowsLocked = self.WindowsLocked,
+			morph = self.MorphOn, morphSpeed = self.MorphSpeed, tileLayout = self.TileLayout, tileSize = self.TileSize, tileCenter = self.TileCenter,
 			hideRobloxUI = self.HideRobloxUI, fwHeight = self.FWHeight or 0,
 			tabView = self.TabView, collapsedCats = self.CatCollapsed, blur = self.BlurSize, blurMode = self.BlurMode, blurTouched = self._blurTouched,
 			blurOffX = self.BlurOffX, blurOffY = self.BlurOffY, blurInset = self.BlurInset, blurAlign = self.BlurAlign,
 			blurAlignVer = 2, setupDone = self.SetupDone, monitors = self.MonState,
+			favorites = self.Favorites, recent = self.Recent,
+			statusPanel = self.StatusOn, customW = self.CustomW,
 			theme = {
 				accent = { r = Theme.Accent.R, g = Theme.Accent.G, b = Theme.Accent.B },
 				glass = { r = Theme.Glass.R, g = Theme.Glass.G, b = Theme.Glass.B },
@@ -1204,6 +1605,66 @@ function RailUI:_saveSoon()
 end
 
 --// position / drag ----------------------------------------------------------
+-- a dragged window glides after the finger: touches arrive unevenly, the frames do not. to = where it belongs, slow = a longer way (changes the side),
+-- with = frame it sticks to: then only the distance between both glides, so the gap between them never wobbles.
+-- whoever else sets the position in the meantime (tween, rotation, keyboard) wins
+function RailUI:_glideTo(f, to, slow, with)
+	local list = self._glides
+	if not list then
+		list = {}
+		self._glides = list
+	end
+	local e = list[f]
+	if not e or f.Position ~= e.set or e.with ~= with then
+		e = { set = f.Position, with = with, x = f.Position.X.Offset, y = f.Position.Y.Offset }
+		if with then e.x, e.y = e.x - with.Position.X.Offset, e.y - with.Position.Y.Offset end
+		list[f] = e
+	end
+	local goal = with and list[with] and list[with].to or with and with.Position
+	e.to, e.tx, e.ty = to, to.X.Offset - (goal and goal.X.Offset or 0), to.Y.Offset - (goal and goal.Y.Offset or 0)
+	if slow then e.slow = os.clock() + 0.45 end
+	if self._glideConn then return end
+	local function step(o, e2, dt)
+		local base = e2.with and e2.with.Position
+		if not o.Parent or o.Position ~= e2.set then
+			list[o] = nil
+			return
+		end
+		local k = 1 - math.exp(-math.min(dt, 0.1) * ((e2.slow or 0) > os.clock() and 13 or 32))
+		e2.x, e2.y = e2.x + (e2.tx - e2.x) * k, e2.y + (e2.ty - e2.y) * k
+		local there = math.abs(e2.tx - e2.x) < 0.4 and math.abs(e2.ty - e2.y) < 0.4
+		if there then e2.x, e2.y = e2.tx, e2.ty end
+		o.Position = UDim2.new(e2.to.X.Scale, math.floor(e2.x + 0.5) + (base and base.X.Offset or 0), e2.to.Y.Scale, math.floor(e2.y + 0.5) + (base and base.Y.Offset or 0))
+		e2.set = o.Position
+		if there and not (e2.with and list[e2.with]) then list[o] = nil end
+	end
+	self._glideConn = RunService.RenderStepped:Connect(function(dt)
+		if not self._destroyed then
+			for _, second in ipairs({ false, true }) do
+				for o, e2 in pairs(table.clone(list)) do
+					if (e2.with ~= nil) == second then step(o, e2, dt) end
+				end
+			end
+		end
+		if self._destroyed or next(list) == nil then
+			self._glideConn:Disconnect()
+			self._glideConn = nil
+		end
+	end)
+end
+function RailUI:_glideStop(f)
+	if self._glides then self._glides[f] = nil end
+end
+-- size and position of the main window apart: grabbing it stops only the way
+function RailUI:_mainTween(props, dur)
+	local M = self.Main
+	if M.Morph then return end -- on its way out of the bar: it looks where the window belongs in every frame
+	if M.PosTween then M.PosTween:Cancel() end
+	self:_glideStop(M.Frame)
+	if props.Size then tweenEx(M.Frame, { Size = props.Size }, dur) end
+	M.PosTween = tweenEx(M.Frame, { Position = props.Position }, dur)
+end
+
 function RailUI:_screen()
 	local s = self.Gui.AbsoluteSize
 	if s.X < 50 or s.Y < 50 then
@@ -1508,6 +1969,7 @@ function RailUI:_moveTo(target, duration, style)
 		self._moveTween:Cancel()
 		self._moveTween = nil
 	end
+	self:_glideStop(self.Bar)
 	local y = target.Y
 	if self._barHidden then
 		local sc = self:_screen()
@@ -1526,12 +1988,12 @@ function RailUI:_moveTo(target, duration, style)
 end
 
 -- the bar slides out of the screen while the main window is open (and comes back when it closes)
-function RailUI:_setBarHidden(on)
+function RailUI:_setBarHidden(on, instant)
 	on = on == true
 	if self._barHidden == on or not self.Bar then return end
 	self._barHidden = on
 	if on then self:_open(nil) end
-	self:_moveTo(self._pos, self._noIntro and 0 or 0.4)
+	self:_moveTo(self._pos, (self._noIntro or instant) and 0 or 0.4)
 end
 
 function RailUI:_applyPosition(duration)
@@ -1618,7 +2080,7 @@ function RailUI:_bindDrag(handle)
 		local x0, x1, y0, y1 = self:_range()
 		local p = Vector2.new(math.clamp(d.origin.X + delta.X, x0, x1), math.clamp(d.origin.Y + delta.Y, y0, y1))
 		self._pos = p
-		self.Bar.Position = UDim2.fromOffset(p.X, p.Y)
+		self:_glideTo(self.Bar, UDim2.fromOffset(p.X, p.Y))
 		if isSnap(self.Mode) then self:_updateGhost(self:_snapTarget(p)) end
 	end))
 
@@ -1980,9 +2442,21 @@ function RailUI:_build()
 		self:_fireBinds(input.KeyCode)
 	end))
 
+	-- Roblox menu: give everything back while it is open. also repair a RobloxGui an older build left disabled
+	for _, name in ipairs({ "MenuOpened", "MenuClosed" }) do
+		pcall(function()
+			table.insert(self._conns, GuiService[name]:Connect(function() self:_applyRobloxUI() end))
+		end)
+	end
+	pcall(function()
+		local rg = cloneref(game:GetService("CoreGui")):FindFirstChild("RobloxGui")
+		if rg and rg:IsA("ScreenGui") then rg.Enabled = true end
+	end)
+
 	-- screen size changes (rotation, resize): keep the saved spot
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		self:_applyPosition(0)
+		self:_screenChanged()
 		self:_placeAttached()
 		for _, w in ipairs(self._fws) do w.Fit(false) end
 	end)
@@ -2105,7 +2579,9 @@ function RailUI:_applyMainFaint()
 	end
 	fade(plus, "BackgroundTransparency")
 	for _, d in ipairs(plus:GetDescendants()) do
-		if d:IsA("GuiObject") then
+		if d.Name == "__ic" then
+			fade(d, "TextTransparency")
+		elseif d:IsA("GuiObject") then
 			fade(d, "BackgroundTransparency")
 		elseif d:IsA("UIStroke") and d.Enabled then
 			fade(d, "Transparency")
@@ -2207,30 +2683,53 @@ function RailUI:_switch(parent, id, on)
 	self._sw[id] = on
 end
 
--- slider row: relative drag (grab anywhere on the track), live onChange, onCommit on release
--- s: name, value, min, max, step, format(v), onChange(v), onCommit(v)
+-- typed number: "1,5" and "50 %" work too
+local function readNumber(text)
+	return tonumber((tostring(text):gsub(",", "."):match("%-?%d*%.?%d+")))
+end
+
+-- slider row: name | value box (type your own value) | round x (back to the default). below: relative drag (grab anywhere on the
+-- track), live onChange, onCommit on release / after typing / after a reset
+-- s: name, value, min, max, step, dec, suffix, scale (shown = value * scale), reset, lo / hi (typed values may go this far,
+--    default = min / max), onChange(v), onCommit(v)
 function RailUI:_slider(parent, order, s)
 	local min, max, step = s.min or 0, s.max or 1, s.step or 0.05
-	local value = math.clamp(s.value, min, max)
-	local fmt = s.format or function(v) return tostring(v) end
+	local lo, hi, scale, dec, suffix = s.lo or min, s.hi or max, s.scale or 1, s.dec or 0, s.suffix or ""
+	local value = math.clamp(s.value, lo, hi)
+	local function plain(v)
+		v = math.floor(v * scale * 1e4 + 0.5) / 1e4
+		if dec == 0 and v ~= math.floor(v) then return (string.format("%.2f", v):gsub("0+$", ""):gsub("%.$", "")) end -- typed: finer than the steps
+		return string.format("%." .. dec .. "f", v)
+	end
+	local function fmt(v) return plain(v) .. suffix end
 
 	local frame = create("Frame", {
 		LayoutOrder = order, Size = UDim2.new(1, s.widthOffset or -6, 0, 56), BackgroundColor3 = Theme.Item,
 		BackgroundTransparency = Theme.ItemTransparency, BorderSizePixel = 0, Parent = parent,
 	}, { corner(14), stroke(0.93) })
 	if s.position then frame.Position = s.position end
+	local boxW = math.clamp(math.max(textWidth(fmt(max), 12, Theme.FontBold), textWidth(fmt(min), 12, Theme.FontBold)) + 18, 50, 92)
 	create("TextLabel", {
-		Position = UDim2.fromOffset(14, 6), Size = UDim2.new(1, -100, 0, 20), BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(14, 6), Size = UDim2.new(1, -(14 + 8 + boxW + 38), 0, 20), BackgroundTransparency = 1,
 		Text = s.name, TextColor3 = Theme.Text, Font = Theme.Font, TextSize = 14,
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = frame,
 	})
-	local valueLabel = create("TextLabel", {
-		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 6), Size = UDim2.fromOffset(80, 20),
-		BackgroundTransparency = 1, Text = fmt(value), TextColor3 = Theme.Accent, Font = Theme.FontBold,
-		TextSize = 12, TextXAlignment = Enum.TextXAlignment.Right, Parent = frame,
-	})
+	local valueBox = create("TextBox", {
+		Name = "Value", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -38, 0, 5), Size = UDim2.fromOffset(boxW, 22),
+		BackgroundColor3 = Theme.Inset, BackgroundTransparency = Theme.InsetTransparency, BorderSizePixel = 0,
+		Text = fmt(value), TextColor3 = Theme.Accent, Font = Theme.FontBold, TextSize = 12, ClearTextOnFocus = false,
+		ClipsDescendants = true, ZIndex = 4, Parent = frame,
+	}, { corner(8), stroke(0.88) })
+	local edge = valueBox:FindFirstChildOfClass("UIStroke")
+	local resetBtn = create("TextButton", {
+		Name = "Reset", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 4), Size = UDim2.fromOffset(24, 24), BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0.92, AutoButtonColor = false, Text = "", BorderSizePixel = 0, ZIndex = 4, Parent = frame,
+	}, { corner(UDim.new(1, 0)), stroke(0.7) })
+	local cross = iconHolder(resetBtn)
+	Icons.Undo(cross, Theme.Text)
+	interactive(resetBtn, 0.92, 0.8, 0.9)
 	local track = create("Frame", {
-		Position = UDim2.new(0, 14, 0, 38), Size = UDim2.new(1, -28, 0, 6), BackgroundColor3 = Color3.new(1, 1, 1),
+		Position = UDim2.new(0, 14, 0, 40), Size = UDim2.new(1, -28, 0, 6), BackgroundColor3 = Color3.new(1, 1, 1),
 		BackgroundTransparency = 0.8, BorderSizePixel = 0, Parent = frame,
 	}, { corner(UDim.new(1, 0)) })
 	local fill = create("Frame", {
@@ -2251,16 +2750,54 @@ function RailUI:_slider(parent, order, s)
 			Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(215, 220, 235)), Rotation = 90,
 		}),
 	})
+	local typing = false
 	local function render()
-		local f = max > min and (value - min) / (max - min) or 0
+		local f = max > min and math.clamp((value - min) / (max - min), 0, 1) or 0 -- a typed value may lie outside of the track
 		fill.Size = UDim2.fromScale(f, 1)
 		knob.Position = UDim2.fromScale(f, 0.5)
-		valueLabel.Text = fmt(value)
+		if not typing then valueBox.Text = fmt(value) end
+		-- nothing to reset: the x is dim
+		local changed = s.reset ~= nil and math.abs(value - s.reset) > 1e-6
+		Glyph.fade(cross, changed and 0 or 0.65)
 	end
 	render()
+	local function take(v) -- typed or reset
+		if not s.free then v = math.floor(v / step + 0.5) * step end
+		v = math.floor(math.clamp(v, lo, hi) * 1e6 + 0.5) / 1e6
+		local changed = math.abs(v - value) > 1e-6
+		value = v
+		render()
+		if not changed then return end
+		if s.onChange then s.onChange(value) end
+		if s.onCommit then s.onCommit(value) end
+	end
+	valueBox.Focused:Connect(function()
+		typing = true
+		self._pagesHeld = os.clock()
+		edge.Color, edge.Transparency = Theme.Accent, 0.2
+		valueBox.Text = plain(value) -- only the number, all of it selected: typing replaces it
+		pcall(function()
+			valueBox.CursorPosition = #valueBox.Text + 1
+			valueBox.SelectionStart = 1
+		end)
+	end)
+	valueBox:GetPropertyChangedSignal("Text"):Connect(function()
+		if typing then self._pagesHeld = os.clock() end -- a page refresh waits while you type
+	end)
+	valueBox.FocusLost:Connect(function()
+		if not typing then return end
+		typing = false
+		if not frame.Parent then return end
+		edge.Color, edge.Transparency = Color3.new(1, 1, 1), 0.88
+		local v = readNumber(valueBox.Text)
+		if v then take(v / scale) else render() end -- no number: the old value stays
+	end)
+	resetBtn.Activated:Connect(function()
+		if s.reset ~= nil then take(s.reset) end
+	end)
 
 	local hit = create("TextButton", {
-		Position = UDim2.fromOffset(0, 24), Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1, Text = "",
+		Position = UDim2.fromOffset(0, 29), Size = UDim2.new(1, 0, 0, 27), BackgroundTransparency = 1, Text = "",
 		AutoButtonColor = false, ZIndex = 3, Parent = frame,
 	})
 	local drag, scrollFrame
@@ -2277,9 +2814,10 @@ function RailUI:_slider(parent, order, s)
 		-- only one slider can be dragged at a time (multi-touch); the list behind it must not scroll meanwhile
 		if not isPress(input) or drag or self._sliderActive then return end
 		self._sliderActive = true
+		self._sliderSince = os.clock()
 		scrollFrame = frame:FindFirstAncestorOfClass("ScrollingFrame")
 		if scrollFrame then scrollFrame.ScrollingEnabled = false end
-		drag = { input = input, x = input.Position.X, value = value, width = math.max(track.AbsoluteSize.X, 1) }
+		drag = { input = input, x = input.Position.X, value = math.clamp(value, min, max), width = math.max(track.AbsoluteSize.X, 1) }
 		tween(knob, { Size = UDim2.fromOffset(22, 22) }, 0.1)
 	end)
 	local conns = {}
@@ -2289,6 +2827,7 @@ function RailUI:_slider(parent, order, s)
 		local v = drag.value + (input.Position.X - drag.x) / drag.width * (max - min)
 		v = math.clamp(math.floor(v / step + 0.5) * step, min, max)
 		v = math.floor(v * 1e6 + 0.5) / 1e6
+		self._sliderSince = os.clock()
 		if math.abs(v - value) > 1e-6 then
 			value = v
 			render()
@@ -2528,6 +3067,11 @@ function RailUI:_newChip(parent, key)
 	end)
 	interactive(btn, nil, nil, 0.94)
 	btn.Activated:Connect(function()
+		local cf = self.Features[key]
+		if cf and cf.Window then -- entry that is a window of its own
+			self:_openEntryWindow(cf.Window)
+			return
+		end
 		if self._popup == "tab" and self._tab == key then self:_open(nil) else self:_open("tab", key) end
 	end)
 
@@ -2590,6 +3134,17 @@ function RailUI:_refreshPages()
 	task.defer(function()
 		self._pagesQueued = false
 		if self._destroyed then return end
+		-- a rebuild would destroy the slider under the finger: wait until it is released (15 s safety limit)
+		if self._sliderActive and os.clock() - (self._sliderSince or 0) < 15 then
+			if not self._pagesRetry then
+				self._pagesRetry = true
+				task.delay(0.1, function()
+					self._pagesRetry = false
+					self:_refreshPages()
+				end)
+			end
+			return
+		end
 		-- typing in a page textbox: a rebuild destroys it (focus lost, input eaten) -> retry shortly (max 2 s, then rebuild anyway)
 		local fb = UserInputService:GetFocusedTextBox()
 		if fb and fb ~= self.SearchBox and fb ~= self.PlusSearchBox and self.Gui and fb:IsDescendantOf(self.Gui) then
@@ -2739,10 +3294,16 @@ function Feature:_add(kind, def)
 	elseif kind == "slider" then
 		el.Min, el.Max, el.Step = def.Min or 0, def.Max or 100, def.Step or 1
 		el.Suffix = def.Suffix or ""
-		el.Value = math.clamp(def.Default or el.Min, el.Min, el.Max)
+		-- Free = { min, max }: a typed value may go beyond the track (and is not rounded to its steps)
+		el.Lo, el.Hi, el.Free = el.Min, el.Max, type(def.Free) == "table"
+		if el.Free then el.Lo, el.Hi = tonumber(def.Free[1]) or el.Min, tonumber(def.Free[2]) or el.Max end
+		el.Value = math.clamp(def.Default or el.Min, el.Lo, el.Hi)
+		el.Reset = math.clamp(def.Reset or def.Default or el.Min, el.Lo, el.Hi) -- value of the round x
 	elseif kind == "dropdown" then
 		el.Options = def.Options or {}
 		el.Multi = def.Multi == true
+		el.Format = def.Format -- function(option) -> text, small text behind it
+		el.Search = def.Search == true -- search field above the options
 		if el.Multi then
 			el.Value = {}
 			for _, v in ipairs(type(def.Default) == "table" and def.Default or {}) do table.insert(el.Value, v) end
@@ -2757,6 +3318,7 @@ function Feature:_add(kind, def)
 		el.Numeric = def.Numeric == true
 	elseif kind == "color" then
 		el.Value = typeof(def.Default) == "Color3" and def.Default or Color3.new(1, 1, 1)
+		el.Reset = typeof(def.Reset) == "Color3" and def.Reset or el.Value
 	elseif kind == "swatches" then
 		el.Options = def.Options or {} -- { { Name = "Blue", Color = Color3 }, ... }
 		el.Value = typeof(def.Default) == "Color3" and def.Default or nil
@@ -2824,7 +3386,11 @@ function Element:Set(value, fromUI)
 	elseif k == "slider" then
 		value = tonumber(value)
 		if not value then return end
-		value = math.clamp(math.floor(value / self.Step + 0.5) * self.Step, self.Min, self.Max)
+		if self.Free then
+			value = math.clamp(value, self.Lo, self.Hi)
+		else
+			value = math.clamp(math.floor(value / self.Step + 0.5) * self.Step, self.Min, self.Max)
+		end
 		value = math.floor(value * 1e6 + 0.5) / 1e6
 	elseif k == "dropdown" then
 		if self.Multi and type(value) ~= "table" then value = {} end
@@ -2991,6 +3557,7 @@ end
 function RailUI:_toggleExpand(el, scroll)
 	if not el.Open then
 		el.Open = true
+		el._query, el._typing, el._optScroll = nil, false, 0
 		el._scrollBack = scroll.CanvasPosition.Y
 	else
 		el.Open = false
@@ -3047,7 +3614,7 @@ function RailUI:_renderElement(scroll, o, el, width)
 		local dec = el.Step >= 1 and 0 or (el.Step >= 0.1 and 1 or 2)
 		self:_slider(scroll, o, {
 			name = el.Name, value = el.Value, min = el.Min, max = el.Max, step = el.Step,
-			format = function(v) return string.format("%." .. dec .. "f", v) .. el.Suffix end,
+			dec = dec, suffix = el.Suffix, reset = el.Reset, lo = el.Lo, hi = el.Hi, free = el.Free,
 			onChange = function(v) el:Set(v, true) end,
 			onCommit = function(v)
 				if el.OnCommit then fireCallback(el.OnCommit, v) end
@@ -3055,9 +3622,21 @@ function RailUI:_renderElement(scroll, o, el, width)
 		})
 
 	elseif k == "dropdown" then
-		local n = #el.Options
 		local open = el.Open == true
-		local h = ROW_H + (open and (n * 32 + 8) or 0)
+		-- option as text: plain (search, measuring) and rich (the second part small and dim)
+		local function optText(v)
+			local main, small = tostring(v), nil
+			if el.Format then
+				local ok, a, b = pcall(el.Format, v)
+				if ok and a ~= nil then main, small = tostring(a), b end
+			end
+			if not small then return main, nil end
+			local function esc(t) return (tostring(t):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")) end
+			return main .. " " .. small, esc(main) .. (' <font size="10" transparency="0.35">%s</font>'):format(esc(small))
+		end
+		local SEARCH_H, MAX_H = 38, 214 -- with a search field the options scroll in a box of at most 6.5 rows
+		local function listH(n) return el.Search and SEARCH_H + math.clamp(n * 32, 32, MAX_H) or n * 32 end
+		local h = ROW_H + (open and (listH(#el.Options) + 8) or 0)
 		local box = create("Frame", {
 			LayoutOrder = o, Size = UDim2.new(1, -6, 0, h), BackgroundColor3 = Theme.Item,
 			BackgroundTransparency = Theme.ItemTransparency, BorderSizePixel = 0, Parent = scroll,
@@ -3065,13 +3644,14 @@ function RailUI:_renderElement(scroll, o, el, width)
 		local head = create("TextButton", {
 			Size = UDim2.new(1, 0, 0, ROW_H), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Parent = box,
 		})
-		local shown
+		local shown, shownRich
 		if el.Multi then
 			local parts = {}
-			for _, v in ipairs(el.Value) do table.insert(parts, tostring(v)) end
+			for _, v in ipairs(el.Value) do table.insert(parts, (optText(v))) end
 			shown = #parts > 0 and table.concat(parts, ", ") or T.none
 		else
-			shown = el.Value ~= nil and tostring(el.Value) or T.none
+			shown = T.none
+			if el.Value ~= nil then shown, shownRich = optText(el.Value) end
 		end
 		-- the name gets the width it needs, the value shows in the rest (it was cut to "W..." in narrow windows)
 		local avail = math.max(width - 4, 120) - 14 - 38 - 8
@@ -3080,7 +3660,7 @@ function RailUI:_renderElement(scroll, o, el, width)
 		rowText(head, el.Name, 38 + valueW + 8)
 		create("TextLabel", {
 			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -38, 0, 0), Size = UDim2.fromOffset(valueW, ROW_H),
-			BackgroundTransparency = 1, Text = shown, TextColor3 = Theme.Accent, Font = Theme.FontBold, TextSize = 11,
+			BackgroundTransparency = 1, Text = shownRich or shown, RichText = shownRich ~= nil, TextColor3 = Theme.Accent, Font = Theme.FontBold, TextSize = 11,
 			TextXAlignment = Enum.TextXAlignment.Right, TextTruncate = Enum.TextTruncate.AtEnd, Parent = head,
 		})
 		local chev = create("Frame", {
@@ -3095,18 +3675,52 @@ function RailUI:_renderElement(scroll, o, el, width)
 			self:_focusBox(scroll, box, el)
 		end
 		if open then
-			for i, opt in ipairs(el.Options) do
+			local holder, query, note = box, "", nil
+			local y0 = ROW_H + 4
+			if el.Search then
+				local field = create("TextBox", {
+					Position = UDim2.fromOffset(6, ROW_H + 2), Size = UDim2.new(1, -12, 0, 30), BackgroundColor3 = Theme.Inset,
+					BackgroundTransparency = Theme.InsetTransparency, BorderSizePixel = 0, Text = el._query or "", PlaceholderText = T.search,
+					PlaceholderColor3 = Theme.SubText, TextColor3 = Theme.Text, Font = Theme.Font, TextSize = 13, ClearTextOnFocus = false,
+					ClipsDescendants = true, TextXAlignment = Enum.TextXAlignment.Left, Parent = box,
+				}, { corner(10), stroke(0.88), create("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 10) }) })
+				holder = create("ScrollingFrame", {
+					Position = UDim2.fromOffset(0, ROW_H + SEARCH_H), Size = UDim2.new(1, 0, 0, listH(#el.Options) - SEARCH_H + 4), BackgroundTransparency = 1,
+					BorderSizePixel = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = Color3.new(1, 1, 1), ScrollBarImageTransparency = 0.6,
+					CanvasSize = UDim2.new(), ScrollingDirection = Enum.ScrollingDirection.Y, Parent = box,
+				})
+				fadeScroll(holder, 14)
+				y0 = 0
+				note = create("TextLabel", {
+					Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1, Text = T.noResults, TextColor3 = Theme.SubText, Font = Theme.Font,
+					TextSize = 12, Visible = false, Parent = holder,
+				})
+				query = string.lower(el._query or "")
+				-- a page refresh (somebody joined) rebuilds the field: keep typing in the new one
+				if el._typing then task.defer(function() if field.Parent then field:CaptureFocus() end end) end
+				field.Focused:Connect(function() el._typing = true end)
+				field.FocusLost:Connect(function() if field.Parent then el._typing = false end end)
+				field:GetPropertyChangedSignal("Text"):Connect(function()
+					el._query = field.Text
+					query = string.lower(field.Text)
+					el._fillOptions()
+				end)
+			end
+			local rows = {}
+			for _, opt in ipairs(el.Options) do
+				local plain, rich = optText(opt)
 				local selected
 				if el.Multi then selected = table.find(el.Value, opt) ~= nil else selected = el.Value == opt end
 				local ob = create("TextButton", {
-					Position = UDim2.fromOffset(6, ROW_H + 4 + (i - 1) * 32), Size = UDim2.new(1, -12, 0, 30),
+					Position = UDim2.fromOffset(6, 0), Size = UDim2.new(1, -12, 0, 30),
 					BackgroundColor3 = selected and Theme.Accent or Color3.new(1, 1, 1),
 					BackgroundTransparency = selected and 0.78 or 0.95, AutoButtonColor = false, Text = "",
-					BorderSizePixel = 0, Parent = box,
+					BorderSizePixel = 0, Parent = holder,
 				}, { corner(10) })
+				table.insert(rows, { b = ob, key = string.lower(plain) })
 				create("TextLabel", {
 					Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -24, 1, 0), BackgroundTransparency = 1,
-					Text = tostring(opt), TextColor3 = selected and Theme.Accent or Theme.Text, Font = Theme.Font,
+					Text = rich or plain, RichText = rich ~= nil, TextColor3 = selected and Theme.Accent or Theme.Text, Font = Theme.Font,
 					TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
 					Parent = ob,
 				})
@@ -3122,10 +3736,32 @@ function RailUI:_renderElement(scroll, o, el, width)
 						el:Set(list, true)
 					else
 						el.Open = false
+						el._query, el._typing = nil, false
 						self._focusEl = el
 						el:Set(opt, true)
 					end
 				end)
+			end
+			-- places the options that match the search; nothing is rebuilt while typing
+			function el._fillOptions()
+				local n = 0
+				for _, r in ipairs(rows) do
+					local hit = query == "" or string.find(r.key, query, 1, true) ~= nil
+					r.b.Visible = hit
+					if hit then
+						r.b.Position = UDim2.fromOffset(6, y0 + n * 32)
+						n += 1
+					end
+				end
+				if note then
+					note.Visible = n == 0
+					holder.CanvasSize = UDim2.fromOffset(0, n * 32)
+				end
+			end
+			el._fillOptions()
+			if el.Search then
+				holder.CanvasPosition = Vector2.new(0, el._optScroll or 0) -- several picks in a row: the list does not jump back
+				holder:GetPropertyChangedSignal("CanvasPosition"):Connect(function() if holder.Parent then el._optScroll = holder.CanvasPosition.Y end end)
 			end
 		end
 
@@ -3197,14 +3833,14 @@ function RailUI:_renderElement(scroll, o, el, width)
 				if vg then vg.Color = ColorSequence.new(Color3.new(0, 0, 0), Color3.fromHSV(hh, ss, 1)) end
 				el:Set(c, true)
 			end
-			local function pct(v) return string.format("%d%%", math.floor(v * 100 + 0.5)) end
+			local h0, s0, v0 = el.Reset:ToHSV() -- the round x of each track
 			local function commit()
 				if el.OnCommit then fireCallback(el.OnCommit, el.Value) end
 			end
 			local stops = {}
 			for i = 0, 6 do table.insert(stops, ColorSequenceKeypoint.new(i / 6, Color3.fromHSV(i / 6, 1, 1))) end
 			self:_slider(box, 1, {
-				name = "Hue", value = hh, min = 0, max = 1, step = 0.01, format = pct,
+				name = "Hue", value = hh, min = 0, max = 1, step = 0.01, scale = 100, suffix = "%", reset = h0,
 				position = UDim2.fromOffset(3, ROW_H + 4), gradient = ColorSequence.new(stops),
 				onChange = function(v)
 					hh = v
@@ -3213,7 +3849,7 @@ function RailUI:_renderElement(scroll, o, el, width)
 				onCommit = commit,
 			})
 			satFrame = self:_slider(box, 2, {
-				name = "Saturation", value = ss, min = 0, max = 1, step = 0.01, format = pct,
+				name = "Saturation", value = ss, min = 0, max = 1, step = 0.01, scale = 100, suffix = "%", reset = s0,
 				position = UDim2.fromOffset(3, ROW_H + 4 + 58),
 				gradient = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromHSV(hh, 1, 1)),
 				onChange = function(v)
@@ -3223,7 +3859,7 @@ function RailUI:_renderElement(scroll, o, el, width)
 				onCommit = commit,
 			})
 			valFrame = self:_slider(box, 3, {
-				name = "Brightness", value = vv, min = 0, max = 1, step = 0.01, format = pct,
+				name = "Brightness", value = vv, min = 0, max = 1, step = 0.01, scale = 100, suffix = "%", reset = v0,
 				position = UDim2.fromOffset(3, ROW_H + 4 + 116),
 				gradient = ColorSequence.new(Color3.new(0, 0, 0), Color3.fromHSV(hh, ss, 1)),
 				onChange = function(v)
@@ -3328,30 +3964,37 @@ function RailUI:_renderPage(scroll, feat, ctx)
 		return
 	end
 
+	local pinBelow = false
 	if ctx.title then
-		-- heading + pin toggle directly next to it (replaces the "Pin to bar" row)
+		-- heading + pin toggle directly next to it (replaces the "Pin to bar" row). if they do not fit side by side, the row stays
 		local row = create("Frame", {
 			LayoutOrder = nxt(), Size = UDim2.new(1, -6, 0, 30), BackgroundTransparency = 1, Parent = scroll,
 		})
-		local pinW = 90
-		local labelW = math.clamp(textWidth(feat.Name, 18, Theme.FontBold) + 8, 40, math.max(width - 6 - pinW - 14, 40))
+		local starW = 34
+		local pinW = math.max(math.ceil(textWidth(T.pin, 12, Theme.FontBold)) + 4 + 12 + 40 + 8, 90)
+		local nameW = math.ceil(textWidth(feat.Name, 18, Theme.FontBold)) + 8
+		pinBelow = 6 + nameW + starW + 4 + pinW > width - 6
+		local labelW = math.clamp(nameW, 40, math.max(width - 6 - (pinBelow and 0 or pinW) - starW - 10, 40))
 		create("TextLabel", {
 			Position = UDim2.fromOffset(6, 0), Size = UDim2.fromOffset(labelW, 30), BackgroundTransparency = 1,
 			Text = feat.Name, TextColor3 = Theme.Text, Font = Theme.FontBold, TextSize = 18,
 			TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = row,
 		})
+		self:_starButton(row, feat.Id, UDim2.fromOffset(6 + labelW + starW / 2, 15), UDim2.fromOffset(starW, 30)) -- favorite
 		-- right edge of the row: the switch sits at the same x as the switches of all other rows
-		local pinBtn = create("TextButton", {
-			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 3), Size = UDim2.fromOffset(pinW, 24),
-			BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Parent = row,
-		})
-		create("TextLabel", {
-			Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(pinW - 12 - 40 - 8, 24), BackgroundTransparency = 1,
-			Text = T.pin, TextColor3 = Theme.SubText, Font = Theme.FontBold, TextSize = 12,
-			TextXAlignment = Enum.TextXAlignment.Right, Parent = pinBtn,
-		})
-		self:_switch(pinBtn, "pin:" .. feat.Id, self:IsPinned(feat.Id))
-		pinBtn.Activated:Connect(function() self:SetPinned(feat.Id, not self:IsPinned(feat.Id)) end)
+		if not pinBelow then
+			local pinBtn = create("TextButton", {
+				AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 3), Size = UDim2.fromOffset(pinW, 24),
+				BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Parent = row,
+			})
+			create("TextLabel", {
+				Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(pinW - 12 - 40 - 8, 24), BackgroundTransparency = 1,
+				Text = T.pin, TextColor3 = Theme.SubText, Font = Theme.FontBold, TextSize = 12,
+				TextXAlignment = Enum.TextXAlignment.Right, Parent = pinBtn,
+			})
+			self:_switch(pinBtn, "pin:" .. feat.Id, self:IsPinned(feat.Id))
+			pinBtn.Activated:Connect(function() self:SetPinned(feat.Id, not self:IsPinned(feat.Id)) end)
+		end
 	end
 	if feat.Description and feat.Description ~= "" then
 		self:_textBlock(scroll, nxt(), nil, feat.Description, width)
@@ -3374,9 +4017,9 @@ function RailUI:_renderPage(scroll, feat, ctx)
 		self:_keyRow(scroll, nxt(), T.keybind, self.FeatureKeys[feat.Id], feat,
 			function(key) self:SetFeatureKey(feat.Id, key) end)
 	end
-	if not ctx.noPin and not ctx.title then
+	if pinBelow or (not ctx.noPin and not ctx.title) then
 		local pinRow = self:_row(scroll, nxt(), ROW_H, true)
-		rowText(pinRow, T.pinToBar, 70)
+		rowText(pinRow, pinBelow and T.pin or T.pinToBar, 70)
 		self:_switch(pinRow, "pin:" .. feat.Id, self:IsPinned(feat.Id))
 		pinRow.Activated:Connect(function() self:SetPinned(feat.Id, not self:IsPinned(feat.Id)) end)
 	end
@@ -3710,6 +4353,11 @@ function RailUI:_buildMain()
 			ox = main.Position.X.Offset, oy = main.Position.Y.Offset,
 		}
 		M.Dragging = true
+		self:_morphEnd()
+		if M.PosTween then
+			M.PosTween:Cancel()
+			M.PosTween = nil
+		end
 	end)
 	table.insert(self._conns, UserInputService.InputChanged:Connect(function(input)
 		if not drag then return end
@@ -3718,21 +4366,24 @@ function RailUI:_buildMain()
 		local s2 = self:_screen()
 		local mx, my = math.max((s2.X - M.W) / 2, 0), math.max((s2.Y - M.H) / 2, 0)
 		local px = math.clamp(drag.ox + d.X, -mx, mx)
+		local slow = false
 		local aw = self:_fwAttached()
 		if aw then
-			-- room for the attached window on one side; in the gap between both sides main stops at the nearer one
-			local left = s2.X / 2 + px - M.W / 2
-			local maxR = s2.X - 6 - (M.W + 10 + aw.W) -- window right of main
-			local minL = 6 + aw.W + 10 -- window left of main
-			local canR, canL = maxR >= 0, minL <= s2.X - M.W
-			if not ((canR and left <= maxR) or (canL and left >= minL)) then
-				if canR and (not canL or left - maxR <= minL - left) then left = maxR elseif canL then left = minL end
-				px = left + M.W / 2 - s2.X / 2
+			-- main + attached window move as one block that stays on the screen. pulled well over to the other end: the window changes its side
+			local want = s2.X / 2 + drag.ox + d.X - M.W / 2
+			local hi = math.max(s2.X - 6 - (M.W + 10 + aw.W), 6)
+			local right, left = math.clamp(want, 6, hi), math.clamp(want, 6 + aw.W + 10, hi + aw.W + 10) -- window right / left of main
+			local toR, toL = math.abs(want - right), math.abs(want - left)
+			if aw.Side == -1 and toR + 40 < toL then
+				aw.Side, slow = 1, true
+			elseif aw.Side ~= -1 and toL + 40 < toR then
+				aw.Side, slow = -1, true
 			end
+			px = (aw.Side == -1 and left or right) + M.W / 2 - s2.X / 2
 		end
-		main.Position = UDim2.new(0.5, px, 0.5, math.clamp(drag.oy + d.Y, -my, my))
-		M.Rest = main.Position
-		self:_placeAttached() -- the attached feature window follows
+		M.Rest = UDim2.new(0.5, math.floor(px), 0.5, math.floor(math.clamp(drag.oy + d.Y, -my, my)))
+		self:_glideTo(main, M.Rest, slow)
+		self:_placeAttached(nil, slow) -- the attached feature window follows
 	end))
 	table.insert(self._conns, UserInputService.InputEnded:Connect(function(input)
 		if not drag then return end
@@ -3767,10 +4418,55 @@ function RailUI:_buildMain()
 		ScrollBarImageTransparency = 0.6, CanvasSize = UDim2.new(), ZIndex = 2, Parent = main,
 	}, {
 		create("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }),
-		create("UIPadding", { PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 2), PaddingLeft = UDim.new(0, 2) }),
+		create("UIPadding", { PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 20), PaddingLeft = UDim.new(0, 2) }),
 	})
 	bindCanvas(M.Content)
 	fadeScroll(M.Content)
+
+	-- status column (views 1 + 2, rail:AddStatus): live state of the open feature, right of the page
+	M.SLine = create("Frame", {
+		Position = UDim2.new(1, -(2 + STATUS_FOLD), 0, 60), Size = UDim2.new(0, 1, 1, -72), BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0.9, BorderSizePixel = 0, Visible = false, ZIndex = 2, Parent = main,
+	})
+	M.Status = create("ScrollingFrame", {
+		Position = UDim2.new(1, -(10 + STATUS_FOLD + STATUS_W), 0, 60), Size = UDim2.new(0, STATUS_W, 1, -72), BackgroundTransparency = 1,
+		BorderSizePixel = 0, ScrollBarThickness = 2, ScrollBarImageColor3 = Color3.new(1, 1, 1), ScrollBarImageTransparency = 0.6,
+		CanvasSize = UDim2.new(), Visible = false, ZIndex = 2, Parent = main,
+	}, {
+		create("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
+		create("UIPadding", { PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 20), PaddingRight = UDim.new(0, 4) }),
+	})
+	bindCanvas(M.Status)
+	fadeScroll(M.Status)
+	M.StatusHost = { Scroll = M.Status, W = STATUS_W - 6, Conns = {}, Alive = function()
+		return self.Main == M and self._mainOpen and M.StatusActive ~= nil and M.Status.Visible
+	end }
+	M.SLine2 = create("Frame", { -- line between page and open column (SLine = line before the edge strip)
+		Position = UDim2.new(1, -(10 + STATUS_FOLD + STATUS_W + 8), 0, 60), Size = UDim2.new(0, 1, 1, -72), BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0.9, BorderSizePixel = 0, Visible = false, ZIndex = 2, Parent = main,
+	})
+	-- open / fold: a pointed double arrow in the middle of the right edge, no button shape. only there when the open feature
+	-- has a status column. they point where the edge will move: right = opens, left = folds
+	M.StatusBtn = create("TextButton", {
+		Name = "StatusFold", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -16, 0.5, 6), Size = UDim2.fromOffset(32, 72),
+		AutoButtonColor = false, Text = "", BackgroundTransparency = 1, BorderSizePixel = 0, Visible = false, ZIndex = 7, Parent = main,
+	})
+	M.StatusIcon = create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(20, 32),
+		BackgroundTransparency = 1, Parent = M.StatusBtn,
+	})
+	local function arrowColor(c)
+		for _, f in ipairs(M.StatusIcon:GetChildren()) do
+			if f:IsA("Frame") then tween(f, { BackgroundColor3 = c }, 0.12) end
+		end
+	end
+	interactive(M.StatusBtn, nil, nil, 0.88)
+	M.StatusBtn.MouseEnter:Connect(function() arrowColor(Theme.Text) end)
+	M.StatusBtn.MouseLeave:Connect(function() arrowColor(Theme.SubText) end)
+	M.StatusBtn.Activated:Connect(function()
+		self._statusMode = (M.StatusOpen and "closed") or "open"
+		self:_statusApply(true)
+	end)
 
 	-- features only (view 3): all features as tiles, 4 per row (2 while a feature window is attached)
 	M.Grid = create("ScrollingFrame", {
@@ -3780,7 +4476,7 @@ function RailUI:_buildMain()
 	}, {
 		create("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }),
 		create("UIPadding", {
-			PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4), PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4),
+			PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 20), PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4),
 		}),
 	})
 	bindCanvas(M.Grid)
@@ -3796,7 +4492,7 @@ function RailUI:_buildMain()
 	Icons.ResizeGrip(iconHolder(grip), Theme.SubText)
 	interactive(grip, 1, 1, 0.9)
 	local rs
-	grip.InputBegan:Connect(function(input)
+	local function startResize(input)
 		if not isPress(input) or rs or drag then return end
 		rs = {
 			input = input, start = Vector2.new(input.Position.X, input.Position.Y), w = M.W + (M.Squeeze or 0), h = M.H,
@@ -3804,23 +4500,31 @@ function RailUI:_buildMain()
 		}
 		M.Resizing = true
 		M.Squeeze = 0
+		self:_morphEnd()
+		self:_glideStop(main)
+		if M.PosTween then M.PosTween:Cancel() end
+		main.Position = M.Rest
+		rs.ox, rs.oy = M.Rest.X.Offset, M.Rest.Y.Offset
 		if rs.narrow then
 			-- a feature window is attached: only the main window changes. the window keeps the height it has now
 			-- (it would follow the main window height otherwise); its width does not depend on the narrow width
 			local aw = self:_fwAttached()
 			if aw then aw.UserH = aw.UserH or aw.Height() end
 		end
-	end)
+	end
+	grip.InputBegan:Connect(function(input) startResize(input) end)
 	table.insert(self._conns, UserInputService.InputChanged:Connect(function(input)
 		if not rs then return end
 		if input ~= rs.input and input.UserInputType ~= Enum.UserInputType.MouseMovement then return end
 		local d = Vector2.new(input.Position.X, input.Position.Y) - rs.start
 		local s2 = self:_screen()
 		local aw = rs.narrow and self:_fwAttached() or nil
-		local minW, maxW = math.min(460, s2.X - 24), s2.X - 24
+		local ext = rs.narrow and 0 or (M.StatusExtra or 0) -- the status column sits on top of the user's width
+		local maxW = s2.X - (ext > 0 and 12 or 24)
+		local minW = math.min(460 + ext, maxW)
 		if rs.narrow then
 			-- narrow: from 2 columns up to what is left next to the feature window
-			minW = gridWidth(2)
+			minW = GRID_MIN
 			maxW = s2.X - 12 - 10 - (aw and aw.W or self:_fwWidth())
 		end
 		local nw = math.clamp(rs.w + d.X, math.min(minW, maxW), math.max(maxW, 1))
@@ -3839,7 +4543,7 @@ function RailUI:_buildMain()
 		end
 		local mx, my = math.max((s2.X - nw) / 2, 0), math.max((s2.Y - nh) / 2, 0)
 		M.W, M.H = nw, nh
-		if rs.narrow then M.NarrowW = nw else M.BaseW = nw end -- BaseW drives the feature window width: untouched while narrow
+		if rs.narrow then M.NarrowW = nw elseif math.abs(nw - rs.w) >= 1 then M.BaseW = math.max(nw - ext, 300) end -- BaseW drives the feature window width: untouched while narrow
 		main.Size = UDim2.fromOffset(nw, nh)
 		main.Position = UDim2.new(0.5, math.clamp(px, -mx, mx), 0.5, math.clamp(py, -my, my))
 		M.Rest = main.Position
@@ -3876,8 +4580,23 @@ function RailUI:_layoutMain()
 	M.VLine.Position = UDim2.fromOffset(sb + 18, 60)
 	M.Content.Visible = not showGrid
 	M.Content.Position = UDim2.fromOffset(cl, 60)
-	M.Content.Size = UDim2.new(1, -(cl + 10), 1, -72)
-	M.ContentW = M.W - cl - 10
+	-- status column on the right: edge strip with the arrows, plus the column when it is open. nothing without a status
+	local st = (not showGrid and not M.Narrow) and self:_statusFor(self._mainFeature) or nil
+	local open = st ~= nil and M.StatusOpen == true
+	M.StatusActive = open and st or nil
+	local sw = st and (STATUS_FOLD + (open and (STATUS_W + STATUS_GAP) or 0)) or 0
+	M.Content.Size = UDim2.new(1, -(cl + 10 + sw), 1, -72)
+	M.ContentW = M.W - cl - 10 - sw
+	M.SLine.Visible = st ~= nil
+	M.SLine2.Visible = open
+	M.Status.Visible = open
+	M.StatusBtn.Visible = st ~= nil
+	if st and M._foldIcon ~= open then
+		M._foldIcon = open
+		for _, c in ipairs(M.StatusIcon:GetChildren()) do c:Destroy() end
+		Icons.EdgeArrows(M.StatusIcon, Theme.SubText, open and -1 or 1)
+	end
+	if M.StatusHost.Def ~= M.StatusActive then self:_statusFill(M.StatusHost, M.StatusActive) end
 	M.Grid.Visible = showGrid
 	self:_refreshModeIcon()
 	self:_layoutMainHeader()
@@ -3955,7 +4674,7 @@ function RailUI:SetTabView(n)
 		M.Narrow = nil -- the narrow width depends on the view: compute it again
 		if n ~= 3 then -- attached feature windows only exist in the features-only view (custom windows stay)
 			for _, w in ipairs(table.clone(self._fws)) do
-				if w.Attached and not w.Custom then self:_closeWindow(w) end
+				if w.Attached and (not w.Custom or w.Custom.StatusWin) then self:_closeWindow(w) end -- the column takes over
 			end
 		end
 		self:_syncNarrow()
@@ -3970,22 +4689,47 @@ function RailUI:GetTabView()
 end
 
 -- features grouped by category, user categories first, internal ones (Settings) last
+-- features-only view: every status is a tile of its own, right behind the first feature it belongs to
 function RailUI:_groupedFeatures(q)
 	local groups, order = {}, {}
 	local igroups, iorder = {}, {}
+	local function add(f, cat, internal)
+		local g, o = groups, order
+		if internal then g, o = igroups, iorder end
+		if not g[cat] then
+			g[cat] = {}
+			table.insert(o, cat)
+		end
+		table.insert(g[cat], f)
+	end
+	local tiles = self.TabView == 3 and self.StatusOn
+	local done = {}
 	for _, id in ipairs(self.FeatureOrder) do
 		local f = self.Features[id]
-		if matchScore(f, q) then
-			local g, o = groups, order
-			if f.Internal then g, o = igroups, iorder end
-			if not g[f.Category] then
-				g[f.Category] = {}
-				table.insert(o, f.Category)
+		if matchScore(f, q) then add(f, f.Category, f.Internal) end
+		if tiles then
+			for _, def in ipairs(self._statusDefs) do
+				local first = def._first and self.Features[def._first] and def._first -- Features = {...}: behind the first one listed
+				if not done[def] and self:_statusCovers(def, f) and (not first or first == id) then
+					done[def] = true
+					def._tile.Category = f.Category
+					if matchScore(def._tile, q) then add(def._tile, f.Category, f.Internal) end
+				end
 			end
-			table.insert(g[f.Category], f)
 		end
 	end
 	local result = {}
+	if q == "" then -- shortcuts to entries that are also in their own category
+		local T = self:_t()
+		for _, sp in ipairs({ { T.favorites, self.Favorites }, { T.recent, self._recentShown } }) do
+			local list = {}
+			for _, id in ipairs(sp[2]) do
+				local f = self.Features[id]
+				if f and not (sp[1] == T.recent and self:IsFavorite(id)) then table.insert(list, f) end
+			end
+			if #list > 0 then table.insert(result, { cat = sp[1], features = list, special = true }) end
+		end
+	end
 	for _, c in ipairs(order) do table.insert(result, { cat = c, features = groups[c] }) end
 	for _, c in ipairs(iorder) do table.insert(result, { cat = c, features = igroups[c] }) end
 	return result
@@ -4055,6 +4799,39 @@ function RailUI:_catHeader(parent, order, cat, opts)
 	return btn
 end
 
+-- small switch on an entry: ring = off, filled = on. tapping it switches the feature without opening its page
+function RailUI:_quickDot(parent, f, pos, size)
+	local hit = create("TextButton", {
+		Name = "QuickDot", AnchorPoint = Vector2.new(0.5, 0.5), Position = pos, Size = size, BackgroundTransparency = 1, Text = "",
+		AutoButtonColor = false, ZIndex = 3, Parent = parent,
+	})
+	local d = create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(10, 10),
+		BackgroundColor3 = Theme.Accent, BackgroundTransparency = f.State and 0 or 1, BorderSizePixel = 0, ZIndex = 3, Parent = hit,
+	}, { corner(UDim.new(1, 0)), stroke(f.State and 0.2 or 0.5, 1.5, f.State and Theme.Accent or Color3.new(1, 1, 1)) })
+	interactive(hit, 1, 1, 0.8)
+	hit.MouseEnter:Connect(function() tween(d, { Size = UDim2.fromOffset(13, 13) }, 0.1) end)
+	hit.MouseLeave:Connect(function() tween(d, { Size = UDim2.fromOffset(10, 10) }, 0.1) end)
+	hit.Activated:Connect(function()
+		self:_touchRecent(f.Id)
+		self:SetFeature(f.Id, not f.State)
+	end)
+	return hit
+end
+
+-- star: filled = favorite
+function RailUI:_starButton(parent, id, pos, size)
+	local on = self:IsFavorite(id)
+	local b = create("TextButton", {
+		Name = "Star", AnchorPoint = Vector2.new(0.5, 0.5), Position = pos, Size = size, BackgroundTransparency = 1, Text = "",
+		AutoButtonColor = false, ZIndex = 3, Parent = parent,
+	})
+	Icons.Star(iconHolder(b), on and Theme.Accent or Theme.SubText, on)
+	interactive(b, 1, 1, 0.8)
+	b.Activated:Connect(function() self:SetFavorite(id, not self:IsFavorite(id)) end)
+	return b
+end
+
 function RailUI:_refreshMainList()
 	local M = self.Main
 	if not M or self.TabView == 3 then return end
@@ -4073,35 +4850,59 @@ function RailUI:_refreshMainList()
 		self:_catHeader(M.List, order, g.cat, {
 			first = gi == 1, compact = iconsOnly, inset = -4, maxText = 120, collapsed = collapsed, searching = searching,
 		})
-		for _, f in ipairs(collapsed and {} or g.features) do
+		for i, f in ipairs(collapsed and {} or g.features) do
 			order += 1
-			local selected = f.Id == self._mainFeature
+			local selected = f.Id == self._mainFeature and not f.Window
 			local lit = f.Type == "toggle" and f.State
+			-- belongs to the entry above it: indented with a thin line (names view, inside its own category only)
+			local child = f.Parent ~= nil and not g.special and not searching and not iconsOnly
+			local holder, inset = M.List, 0
+			if child then
+				inset = 16
+				holder = create("Frame", { LayoutOrder = order, Size = UDim2.new(1, -4, 0, 30), BackgroundTransparency = 1, Parent = M.List })
+				local nf = g.features[i + 1]
+				local more = nf ~= nil and nf.Parent ~= nil
+				create("Frame", {
+					Position = UDim2.fromOffset(7, -3), Size = UDim2.new(0, 1, more and 1 or 0.5, more and 3 or 3), BackgroundColor3 = Color3.new(1, 1, 1),
+					BackgroundTransparency = 0.78, BorderSizePixel = 0, Parent = holder,
+				})
+				create("Frame", {
+					Position = UDim2.new(0, 7, 0.5, 0), Size = UDim2.fromOffset(7, 1), BackgroundColor3 = Color3.new(1, 1, 1),
+					BackgroundTransparency = 0.78, BorderSizePixel = 0, Parent = holder,
+				})
+			end
 			local btn = create("TextButton", {
-				LayoutOrder = order, Size = UDim2.new(1, -4, 0, 34), AutoButtonColor = false, Text = "",
-				BackgroundColor3 = selected and Theme.Accent or Theme.Item,
-				BackgroundTransparency = selected and 0.7 or 0.95, BorderSizePixel = 0, Parent = M.List,
-			}, { corner(12), stroke(selected and 0.6 or 0.94, 1, selected and Theme.Accent or Color3.new(1, 1, 1)) })
+				LayoutOrder = order, Position = UDim2.fromOffset(inset, 0), Size = child and UDim2.new(1, -inset, 1, 0) or UDim2.new(1, -4, 0, 34),
+				AutoButtonColor = false, Text = "", BackgroundColor3 = selected and Theme.Accent or Theme.Item,
+				BackgroundTransparency = selected and 0.7 or 0.95, BorderSizePixel = 0, Parent = holder,
+			}, { corner(child and 10 or 12), stroke(selected and 0.6 or 0.94, 1, selected and Theme.Accent or Color3.new(1, 1, 1)) })
 			if iconsOnly then
 				self:_featureIcon(btn, f, Theme.Text, UDim2.new(0.5, 0, 0.5, 0))
 			else
-				self:_featureIcon(btn, f, Theme.Text, UDim2.new(0, 20, 0.5, 0))
+				if not child then self:_featureIcon(btn, f, Theme.Text, UDim2.new(0, 20, 0.5, 0)) end
+				local x = child and 10 or 38
 				create("TextLabel", {
-					Position = UDim2.fromOffset(38, 0), Size = UDim2.new(1, -62, 1, 0), BackgroundTransparency = 1,
-					Text = f.Name, TextColor3 = Theme.Text, Font = Theme.Font, TextSize = 13,
+					Position = UDim2.fromOffset(x, 0), Size = UDim2.new(1, -(x + (f.Type == "toggle" and 28 or 8)), 1, 0), BackgroundTransparency = 1,
+					Text = child and f.Short or f.Name, TextColor3 = Theme.Text, Font = Theme.Font, TextSize = child and 12 or 13,
 					TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = btn,
 				})
 			end
-			if lit then
+			if f.Type == "toggle" and not iconsOnly then
+				self:_quickDot(btn, f, UDim2.new(1, -14, 0.5, 0), UDim2.fromOffset(30, 30))
+			elseif lit then
 				create("Frame", {
 					AnchorPoint = Vector2.new(1, 0.5), Size = UDim2.fromOffset(7, 7), BackgroundColor3 = Theme.Accent,
-					Position = iconsOnly and UDim2.new(1, -5, 0, 8) or UDim2.new(1, -12, 0.5, 0), BorderSizePixel = 0,
-					Parent = btn,
+					Position = UDim2.new(1, -5, 0, 8), BorderSizePixel = 0, Parent = btn,
 				}, { corner(UDim.new(1, 0)) })
 			end
 			interactive(btn, selected and 0.7 or 0.95, selected and 0.62 or 0.88, 0.97)
 			self:_regAnchor("feat:" .. f.Id, btn)
 			btn.Activated:Connect(function()
+				self:_touchRecent(f.Id)
+				if f.Window then
+					self:_openEntryWindow(f.Window)
+					return
+				end
 				self._mainFeature = f.Id
 				self:_refreshMain()
 			end)
@@ -4115,6 +4916,65 @@ function RailUI:_refreshMainList()
 	end
 	releaseScroll(M.List, keepPos)
 	if pend then self:_applyKeep(M.List, pend) end
+end
+
+-- icon, name, switch and star of a box. above: icon over the name, beside: icon and name in one row
+function RailUI:_tileContent(tile, f, w, font)
+	local k, h = math.clamp(TILE.k, 0.75, 1.5), TILE.h
+	local size = math.clamp(math.floor(12 * k + 0.5), 10, 16)
+	local icon, dot, star = 20 * k, f.Type == "toggle", not f.Status
+	local row = TILE.beside and h / 2 or 16
+	local right = 6 -- what the switch and the star need in the row
+	if dot then right += 22 end
+	if star then right += 22 end
+	local ix, iy, nx, ny, nw, nh, align
+	if TILE.beside then
+		local room = w - right - 10 - icon - 8
+		nx, ny, nw, nh, align = 10 + icon + 8, 2, room, h - 4, Enum.TextXAlignment.Left
+		if TILE.center then
+			local need = math.min(textWidth(f.Name, size, font) + 2, room)
+			nx += math.floor((room - need) / 2)
+			nw = need
+		end
+		ix, iy = nx - 8 - icon / 2, h / 2
+	else
+		ix, iy = TILE.center and w / 2 or 10 + icon / 2, h * 0.35
+		nx, ny, nw, nh = TILE.center and 6 or 10, math.floor(h * 0.63), TILE.center and w - 12 or w - 16, size + 8
+		align = TILE.center and Enum.TextXAlignment.Center or Enum.TextXAlignment.Left
+	end
+	local holder = self:_featureIcon(tile, f, Theme.Text, UDim2.fromOffset(math.floor(ix + 0.5), math.floor(iy + 0.5)))
+	if k ~= 1 then create("UIScale", { Scale = k, Parent = holder }) end
+	create("TextLabel", {
+		Name = "Title", Position = UDim2.fromOffset(nx, ny), Size = UDim2.fromOffset(nw, nh), BackgroundTransparency = 1,
+		Text = f.Name, TextColor3 = Theme.Text, Font = font, TextSize = size, TextXAlignment = align, TextWrapped = TILE.beside,
+		TextTruncate = Enum.TextTruncate.AtEnd, Parent = tile,
+	})
+	if not TILE.beside and TILE.center then
+		if dot then self:_quickDot(tile, f, UDim2.new(1, -16, 0, 16), UDim2.fromOffset(32, 32)) end
+		if star then self:_starButton(tile, f.Id, UDim2.fromOffset(16, 16), UDim2.fromOffset(32, 32)) end
+	else
+		if dot then self:_quickDot(tile, f, UDim2.new(1, -15, 0, row), UDim2.fromOffset(24, 30)) end
+		if star then self:_starButton(tile, f.Id, UDim2.new(1, dot and -39 or -15, 0, row), UDim2.fromOffset(24, 30)) end
+	end
+end
+
+-- boxes of the features-only view: SetTiles({ Layout = "above" | "beside", Size = 0.7 - 1.5, Center = true | false }), only what changes
+function RailUI:SetTiles(o)
+	if o.Layout == "above" or o.Layout == "beside" then self.TileLayout = o.Layout end
+	if type(o.Size) == "number" then self.TileSize = math.clamp(o.Size, 0.7, 1.5) end
+	if type(o.Center) == "boolean" then self.TileCenter = o.Center end
+	local beside, k = self.TileLayout == "beside", self.TileSize
+	TILE.beside, TILE.k, TILE.center = beside, k, self.TileCenter
+	TILE.w, TILE.h = math.floor((beside and math.max(172 * k, 150) or 124 * k) + 0.5), math.floor((beside and 46 or 86) * k + 0.5)
+	local M = self.Main
+	if not M or self._tilesQueued then return end
+	self._tilesQueued = true
+	task.delay(0.08, function() -- a slider that is being dragged: not on every step
+		self._tilesQueued = false
+		if self._destroyed then return end
+		if self.TabView == 3 then self:_refreshMain() end
+		self:_saveSoon()
+	end)
 end
 
 function RailUI:_refreshMainGrid()
@@ -4140,35 +5000,33 @@ function RailUI:_refreshMainGrid()
 			order += 1
 			local rows = math.ceil(#g.features / cols)
 			local section = create("Frame", {
-				Name = "CatGrid", LayoutOrder = order, Size = UDim2.new(1, 0, 0, rows * 86 + math.max(rows - 1, 0) * gap),
+				Name = "CatGrid", LayoutOrder = order, Size = UDim2.new(1, 0, 0, rows * TILE.h + math.max(rows - 1, 0) * gap),
 				BackgroundTransparency = 1, BorderSizePixel = 0, Parent = M.Grid,
 			}, {
 				create("UIGridLayout", {
-					CellPadding = UDim2.fromOffset(gap, gap), CellSize = UDim2.fromOffset(cw, 86), SortOrder = Enum.SortOrder.LayoutOrder,
+					CellPadding = UDim2.fromOffset(gap, gap), CellSize = UDim2.fromOffset(cw, TILE.h), SortOrder = Enum.SortOrder.LayoutOrder,
 				}),
 			})
 			for i, f in ipairs(g.features) do
 				local lit = f.Type == "toggle" and f.State
-				local isOpen = self:_fwFor(f.Id) ~= nil -- its window is open: bold name
+				local isOpen = self:_fwFor(f.Window or f.Id) ~= nil -- its window is open: bold name
 				local tile = create("TextButton", {
 					LayoutOrder = i, AutoButtonColor = false, Text = "", BackgroundColor3 = Theme.Item,
 					BackgroundTransparency = Theme.ItemTransparency, BorderSizePixel = 0, Parent = section,
 				}, { corner(16), stroke(lit and 0.5 or 0.93, 1, lit and Theme.Accent or Color3.new(1, 1, 1)) })
-				self:_featureIcon(tile, f, Theme.Text, UDim2.new(0.5, 0, 0, 30))
-				create("TextLabel", {
-					Position = UDim2.new(0, 6, 1, -32), Size = UDim2.new(1, -12, 0, 20), BackgroundTransparency = 1,
-					Text = f.Name, TextColor3 = Theme.Text, Font = isOpen and Enum.Font.GothamBlack or Theme.Font, TextSize = 12,
-					TextTruncate = Enum.TextTruncate.AtEnd, Parent = tile,
-				})
-				if lit then
-					create("Frame", {
-						AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(8, 8),
-						BackgroundColor3 = Theme.Accent, BorderSizePixel = 0, Parent = tile,
-					}, { corner(UDim.new(1, 0)) })
-				end
+				self:_tileContent(tile, f, cw, isOpen and Enum.Font.GothamBlack or Theme.Font)
 				interactive(tile, Theme.ItemTransparency, Theme.ItemHover, 0.96)
 				self:_regAnchor("feat:" .. f.Id, tile)
 				tile.Activated:Connect(function()
+					if f.Status then
+						self:_openStatusWindow(f.Id)
+						return
+					end
+					self:_touchRecent(f.Id)
+					if f.Window then
+						self:_openEntryWindow(f.Window)
+						return
+					end
 					self._mainFeature = f.Id
 					self:OpenFeatureWindow(f.Id)
 				end)
@@ -4193,6 +5051,7 @@ function RailUI:_refreshMain()
 		return
 	end
 	self:_refreshMainList()
+	self:_statusApply()
 	local f = self.Features[self._mainFeature]
 	if f then
 		self:_renderPage(M.Content, f, { title = true, width = M.ContentW, key = "main.content" })
@@ -4203,6 +5062,310 @@ function RailUI:_refreshMain()
 	end
 end
 
+--// status column (AddStatus) ---------------------------------------------------------------------------
+function RailUI:_statusCovers(def, f)
+	return (def._set ~= nil and def._set[f.Id] == true) or (def.Category ~= nil and def.Category == f.Category)
+end
+
+function RailUI:_statusFor(id)
+	if not self.StatusOn or self.TabView == 3 or not id then return nil end
+	local f = self.Features[id]
+	if not f then return nil end
+	for _, def in ipairs(self._statusDefs) do
+		if self:_statusCovers(def, f) then return def end
+	end
+	return nil
+end
+
+-- extra width the status column adds to the window right now (0 / folded strip / open column) + the open state
+function RailUI:_statusExtra()
+	local M = self.Main
+	if not M or M.Narrow or self.TabView == 3 then return 0, false end
+	local st = self:_statusFor(self._mainFeature)
+	if not st then return 0, false end
+	local sc = self:_screen()
+	local full = STATUS_FOLD + STATUS_GAP + STATUS_W
+	local fits = M.BaseW + full <= sc.X - 12 -- with the column it may come closer to the screen edge (6 px)
+	local open
+	if self._statusMode == "open" then open = true
+	elseif self._statusMode == "closed" then open = false
+	else open = fits end -- auto: open when the screen has room for it
+	return open and full or STATUS_FOLD, open
+end
+
+-- width of the main window when no feature window is attached: the user's size + the status column (screen max)
+function RailUI:_wideW()
+	local M = self.Main
+	local ext = self:_statusExtra()
+	return math.floor(math.min(M.BaseW + ext, self:_screen().X - (ext > 0 and 12 or 24)))
+end
+
+-- the status column changed (other feature, fold / open, view): the window grows / shrinks to the side.
+-- the left edge stays; it only moves left when the right edge would leave the screen. BaseW is never touched
+function RailUI:_statusApply(animate)
+	local M = self.Main
+	if not M then return end
+	local ext, open = self:_statusExtra()
+	M.StatusExtra, M.StatusOpen = ext, open
+	if not M.Narrow and not M.Resizing then
+		local sc = self:_screen()
+		local nw = math.max(self:_wideW() - (M.Squeeze or 0), 300) -- a docked monitor may have squeezed it (_mainAdapt)
+		if math.abs(nw - M.W) >= 0.5 then
+			local left = sc.X / 2 + M.Rest.X.Offset - M.W / 2
+			left = math.clamp(left, 6, math.max(sc.X - 6 - nw, 6))
+			M.W = nw
+			M.Rest = UDim2.new(0.5, left + nw / 2 - sc.X / 2, 0.5, M.Rest.Y.Offset)
+			if (animate or M.Frame.Visible) and self._mainOpen then
+				self:_mainTween({ Size = UDim2.fromOffset(nw, M.H), Position = M.Rest }, 0.3)
+			else
+				M.Frame.Size = UDim2.fromOffset(nw, M.H)
+				M.Frame.Position = M.Rest
+			end
+			self:_layoutMain()
+			if animate then self:_refreshMain() end -- the page re-measures for its new width
+			return
+		end
+	end
+	self:_layoutMain()
+	if animate then self:_refreshMain() end
+end
+
+-- a status is drawn into a "host": the column of the main window or a status window (features-only view)
+-- H = { Scroll = frame with a list layout, W = usable width, Alive = function() end (on screen?), NoTitle }
+function RailUI:_statusClear(H)
+	for _, c in ipairs(H.Conns or {}) do c:Disconnect() end
+	H.Conns, H.Def, H.RowsFrame, H.Sig = {}, nil, nil, nil
+	for _, c in ipairs(H.Scroll:GetChildren()) do
+		if c:IsA("GuiObject") then c:Destroy() end
+	end
+end
+
+function RailUI:_statusFill(H, def)
+	self:_statusClear(H)
+	H.Def = def
+	if not def then return end
+	local W = H.W
+	if not H.NoTitle then
+		create("TextLabel", {
+			LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 26), BackgroundTransparency = 1, Text = def.Title,
+			TextColor3 = Theme.Text, Font = Theme.FontBold, TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd, Parent = H.Scroll,
+		})
+	end
+	if def.Preview then
+		local h = math.floor(W * 0.66)
+		local box = create("Frame", {
+			Name = "Preview", LayoutOrder = 2, Size = UDim2.new(1, 0, 0, h), BackgroundColor3 = Theme.Inset,
+			BackgroundTransparency = math.clamp(Theme.InsetTransparency - 0.1, 0, 0.95), BorderSizePixel = 0, ClipsDescendants = true, Parent = H.Scroll,
+		}, { corner(14), stroke(0.88) })
+		local sctx = { Rail = self, Theme = Theme, Width = W, Height = h }
+		-- runs fn only while the status is really on screen
+		function sctx.Connect(_, signal, fn)
+			local c = signal:Connect(function(...)
+				if H.Def ~= def or not H.Alive() then return end
+				local ok, err = pcall(fn, ...)
+				if not ok and not sctx._warned then
+					sctx._warned = true
+					warn("[RailUI] status preview: " .. tostring(err))
+				end
+			end)
+			table.insert(H.Conns, c)
+			return c
+		end
+		function sctx.Visible() return H.Def == def and H.Alive() end
+		local ok, err = pcall(def.Preview, box, sctx)
+		if not ok then warn("[RailUI] status preview: " .. tostring(err)) end
+	end
+	H.RowsFrame = create("Frame", {
+		Name = "Rows", LayoutOrder = 3, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Parent = H.Scroll,
+	}, { create("UIListLayout", { Padding = UDim.new(0, 1), SortOrder = Enum.SortOrder.LayoutOrder }) })
+	self:_statusRows(H, true)
+	-- live values: 4x per second
+	local last = 0
+	table.insert(H.Conns, RunService.Heartbeat:Connect(function()
+		if os.clock() - last < 0.25 then return end
+		last = os.clock()
+		if H.Alive() then self:_statusRows(H, false) end
+	end))
+end
+
+local function statusValueKey(v)
+	if typeof(v) == "Color3" then return ("#%02x%02x%02x"):format(math.floor(v.R * 255 + 0.5), math.floor(v.G * 255 + 0.5), math.floor(v.B * 255 + 0.5)) end
+	return tostring(v)
+end
+
+-- re-reads def.Rows(); redraws only when something changed
+function RailUI:_statusRows(H, force)
+	local def = H.Def
+	if not def or not def.Rows or not H.RowsFrame then return end
+	local ok, rows = pcall(def.Rows)
+	if not ok then
+		if not def._warned then def._warned = true warn("[RailUI] status rows: " .. tostring(rows)) end
+		return
+	end
+	if type(rows) ~= "table" then return end
+	local parts = {}
+	for i, r in ipairs(rows) do
+		if type(r) == "table" then
+			parts[i] = r.Section and ("#" .. tostring(r.Section)) or (tostring(r[1]) .. "=" .. statusValueKey(r[2]) .. "/" .. statusValueKey(r[3]))
+		end
+	end
+	local sig = table.concat(parts, "|")
+	if not force and sig == H.Sig then return end
+	H.Sig = sig
+	local frame = H.RowsFrame
+	for _, c in ipairs(frame:GetChildren()) do
+		if c:IsA("GuiObject") then c:Destroy() end
+	end
+	local T = self:_t()
+	for i, r in ipairs(rows) do
+		if type(r) == "table" then
+			if r.Section then
+				local sec = create("Frame", { LayoutOrder = i, Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1, Parent = frame })
+				create("TextLabel", {
+					Position = UDim2.fromOffset(2, 12), Size = UDim2.new(1, -4, 0, 14), BackgroundTransparency = 1, Text = string.upper(tostring(r.Section)),
+					TextColor3 = Theme.SubText, Font = Theme.FontBold, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, Parent = sec,
+				})
+				create("Frame", {
+					Position = UDim2.new(0, 2, 1, -2), Size = UDim2.new(1, -4, 0, 1), BackgroundColor3 = Color3.new(1, 1, 1),
+					BackgroundTransparency = 0.9, BorderSizePixel = 0, Parent = sec,
+				})
+			else
+				local row = create("Frame", { LayoutOrder = i, Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1, Parent = frame })
+				local v, swatch = r[2], r[3]
+				if typeof(v) == "Color3" then swatch, v = v, nil end
+				local valueText, valueColor = "", Theme.Text
+				if type(v) == "boolean" then
+					valueText, valueColor = v and T.on or T.off, v and Theme.Accent or Theme.SubText
+					if valueText:match("^%a+$") then valueText = valueText:sub(1, 1) .. valueText:sub(2):lower() end -- ON -> On (ASCII only)
+				elseif v ~= nil then
+					valueText = tostring(v)
+				end
+				local vw = math.min(textWidth(valueText, 12, Theme.FontBold) + 2, 120)
+				local sx = swatch and 18 or 0
+				create("TextLabel", {
+					Position = UDim2.fromOffset(2, 0), Size = UDim2.new(1, -(vw + sx + 10), 1, 0), BackgroundTransparency = 1, Text = tostring(r[1]),
+					TextColor3 = Theme.Text, Font = Theme.Font, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left,
+					TextTruncate = Enum.TextTruncate.AtEnd, Parent = row,
+				})
+				create("TextLabel", {
+					AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -2, 0, 0), Size = UDim2.new(0, vw, 1, 0), BackgroundTransparency = 1,
+					Text = valueText, TextColor3 = valueColor, Font = Theme.FontBold, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Right,
+					TextTruncate = Enum.TextTruncate.AtEnd, Parent = row,
+				})
+				if swatch then
+					create("Frame", {
+						AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -(vw + 6), 0.5, 0), Size = UDim2.fromOffset(12, 12),
+						BackgroundColor3 = swatch, BorderSizePixel = 0, Parent = row,
+					}, { corner(UDim.new(1, 0)), stroke(0.6) })
+				end
+			end
+		end
+	end
+end
+
+--[[
+    rail:AddStatus({
+        Category = "Combat",                 -- every feature of this sidebar category shows it
+        -- Features = { "hub.Combat.Aimbot", featureHandle, ... },   -- or exactly these features
+        Title = "Aimbot Status",
+        Preview = function(box, ctx) end,     -- optional drawing; ctx:Connect(RunService.RenderStepped, fn) runs only while visible
+        Rows = function() return { { "Team Check", true }, { "Aim Bone", "Head" }, { Section = "Teams" }, { "Red", true, Color3 } } end,
+    })
+    rail:RemoveStatus(def)  rail:SetStatusPanel(on)  rail:GetStatusPanel()
+]]
+function RailUI:AddStatus(def)
+	assert(type(def) == "table" and (def.Category ~= nil or type(def.Features) == "table"), "[RailUI] AddStatus needs Category or Features")
+	if type(def.Features) == "table" then
+		def._set = {}
+		for _, id in ipairs(def.Features) do
+			local fid = tostring(type(id) == "table" and id.Id or id)
+			def._first = def._first or fid
+			def._set[fid] = true
+		end
+	end
+	def.Title = def.Title or (tostring(def.Category or "") .. " Status")
+	-- features-only view: tile + window of its own (attaches / detaches / collapses like every feature window)
+	self._statusCount = (self._statusCount or 0) + 1
+	local id = "status:" .. self._statusCount
+	def._hosts = {} -- window body -> host
+	def._tile = {
+		Id = id, Name = def.Title, Category = tostring(def.Category or ""), Type = "page", State = false, Elements = {},
+		Tags = { "status" }, Status = def, Icon = TabIcons.Status,
+	}
+	self:AddWindow({
+		Id = id, Name = def.Title, Width = 272, MinHeight = 160, StatusWin = true,
+		Build = function(body, w)
+			local scroll = create("ScrollingFrame", {
+				Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -20, 1, -8), BackgroundTransparency = 1, BorderSizePixel = 0,
+				ScrollBarThickness = 2, ScrollBarImageColor3 = Color3.new(1, 1, 1), ScrollBarImageTransparency = 0.6,
+				CanvasSize = UDim2.new(), ZIndex = 2, Parent = body,
+			}, {
+				create("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
+				create("UIPadding", { PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 8), PaddingRight = UDim.new(0, 4) }),
+			})
+			bindCanvas(scroll)
+			fadeScroll(scroll)
+			w.StatusHost = { Scroll = scroll, W = w.W - 24, NoTitle = true, Conns = {}, Alive = function()
+				return not self._destroyed and not w.Closing and not w.Collapsed and self.Gui.Enabled
+			end }
+			self:_statusFill(w.StatusHost, def)
+			def._hosts[body] = w.StatusHost
+		end,
+		Release = function(body) -- per body: the old window may still fade out while a new one is open
+			local H = def._hosts[body]
+			if H then
+				for _, c in ipairs(H.Conns) do c:Disconnect() end
+				def._hosts[body] = nil
+			end
+		end,
+	})
+	table.insert(self._statusDefs, def)
+	if self.Main and self._mainOpen then self:_refreshMain() end
+	return def
+end
+
+function RailUI:RemoveStatus(def)
+	local i = table.find(self._statusDefs, def)
+	if i then table.remove(self._statusDefs, i) end
+	if def._tile then
+		self:CloseWindow(def._tile.Id)
+		self.CustomWindows[def._tile.Id] = nil
+	end
+	if self.Main then
+		self:_layoutMain()
+		if self._mainOpen then self:_refreshMain() end
+	end
+end
+
+function RailUI:SetStatusPanel(on)
+	self.StatusOn = on ~= false
+	if not self.StatusOn then
+		for _, def in ipairs(self._statusDefs) do self:CloseWindow(def._tile.Id) end
+	end
+	self:_save()
+	if self.Main then
+		self:_layoutMain()
+		if self._mainOpen then self:_refreshMain() end
+	end
+end
+
+-- tile click: open / close again; a window that was dragged away comes to the front instead
+function RailUI:_openStatusWindow(id)
+	local w = self:_fwFor(id)
+	if w and not w.Attached then
+		self:_fwFront(w)
+		w.Scale.Scale = 1.04
+		tweenEx(w.Scale, { Scale = 1 }, 0.3, Enum.EasingStyle.Back)
+		return
+	end
+	self:OpenWindow(id)
+end
+
+function RailUI:GetStatusPanel()
+	return self.StatusOn
+end
+
 -- open: fades + scales in while gliding out of the bar's side. close: the same backwards.
 -- noWindow: do not open a feature window for `id` (features-only view)
 function RailUI:OpenMain(id, noWindow)
@@ -4211,7 +5374,7 @@ function RailUI:OpenMain(id, noWindow)
 	if id and self.Features[id] then self._mainFeature = id end
 	if not self._mainFeature or not self.Features[self._mainFeature] then
 		for _, fid in ipairs(self.FeatureOrder) do
-			if not self.Features[fid].Internal then
+			if not self.Features[fid].Internal and not self.Features[fid].Window then
 				self._mainFeature = fid
 				break
 			end
@@ -4221,26 +5384,36 @@ function RailUI:OpenMain(id, noWindow)
 	local M = self.Main
 	self._mainOpen = true
 	self._mainToken += 1
+	local auto = not self._rebuilding and self:_dockAuto() or nil -- a window that is already open moves beside the main window
+	local autoPos = auto and auto.Frame.Position
 	self:_syncNarrow(true)
+	if auto then -- slides over from where it was
+		auto.Frame.Position = autoPos
+		self:_placeAttached(0.34)
+	end
+	if not self._rebuilding then self:_snapRecent() end
+	if not M.Frame.Visible then self:_statusApply() end -- status column width first (instant, before the open animation)
 	self:_layoutMain()
 	self:_applyBlur()
 	self:_applyMainFaint()
 	self:_applyRobloxUI()
-	self:_setBarHidden(true)
 	M.Frame.Visible = true
 	if self._noIntro then
+		self:_setBarHidden(true)
 		M.Frame.GroupTransparency = 0
 		M.Scale.Scale = 1
 		M.Frame.Position = M.Rest
-	else
-		local sc = self:_screen()
-		local up = (self._pos.Y + 22 * self:_k()) < sc.Y / 2
-		local shift = up and -26 or 26
+	elseif self.MorphOn then
+		self:_morph(true)
+	else -- the simple one: fades in a touch smaller while the bar slides away
+		self:_morphEnd()
+		self:_setBarHidden(true)
+		local up = (self._pos.Y + 22 * self:_k()) < self:_screen().Y / 2
 		M.Frame.GroupTransparency = 1
 		M.Scale.Scale = 0.9
-		M.Frame.Position = UDim2.new(M.Rest.X.Scale, M.Rest.X.Offset, M.Rest.Y.Scale, M.Rest.Y.Offset + shift)
+		M.Frame.Position = UDim2.new(M.Rest.X.Scale, M.Rest.X.Offset, M.Rest.Y.Scale, M.Rest.Y.Offset + (up and -26 or 26))
 		tweenEx(M.Frame, { GroupTransparency = 0 }, 0.22)
-		tweenEx(M.Frame, { Position = M.Rest }, 0.38)
+		self:_mainTween({ Position = M.Rest }, 0.38)
 		tweenEx(M.Scale, { Scale = 1 }, 0.42, Enum.EasingStyle.Back)
 	end
 	self:_refreshMain()
@@ -4253,16 +5426,22 @@ function RailUI:CloseMain()
 	self._mainOpen = false
 	self._mainToken += 1
 	local token = self._mainToken
+	local aw = self:_fwAttached()
+	if aw and aw.Auto and aw.Custom then self:_centerAuto(aw, 0.34) end -- was open before the main window: stays open
 	self:_closeAttachedWindows(true) -- keepNarrow: the window stays narrow while it fades out
 	self:_applyBlur()
 	self:_applyMainFaint()
 	self:_applyRobloxUI()
+	if self.MorphOn then
+		self:_morph(false)
+		return
+	end
+	self:_morphEnd()
 	self:_setBarHidden(false)
-	local sc = self:_screen()
-	local up = (self._pos.Y + 22 * self:_k()) < sc.Y / 2
-	local shift = up and -26 or 26
+	local up = (self._pos.Y + 22 * self:_k()) < self:_screen().Y / 2
 	tweenEx(M.Frame, { GroupTransparency = 1 }, 0.2)
-	tweenEx(M.Frame, { Position = UDim2.new(M.Rest.X.Scale, M.Rest.X.Offset, M.Rest.Y.Scale, M.Rest.Y.Offset + shift) },
+	if M.PosTween then M.PosTween:Cancel() end
+	M.PosTween = tweenEx(M.Frame, { Position = UDim2.new(M.Rest.X.Scale, M.Rest.X.Offset, M.Rest.Y.Scale, M.Rest.Y.Offset + (up and -26 or 26)) },
 		0.24, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
 	tweenEx(M.Scale, { Scale = 0.94 }, 0.24)
 	task.delay(0.26, function()
@@ -4274,10 +5453,23 @@ function RailUI:CloseMain()
 	end)
 end
 
+-- opening: on = the bar turns into the main window, off = the window fades in. speed 0.25 - 2
+function RailUI:SetMorph(on)
+	self.MorphOn = on ~= false
+	if not self.MorphOn then self:_morphEnd(true) end
+	self:_saveSoon()
+end
+function RailUI:SetMorphSpeed(v)
+	self.MorphSpeed = math.clamp(tonumber(v) or 1, 0.25, 2)
+	self:_saveSoon()
+end
+
 -- hides the Roblox UI (core gui + top bar) while the MAIN window is open. feature windows do not count,
 -- so detached windows never keep the Roblox UI hidden. restored on close / unload.
 function RailUI:_applyRobloxUI()
-	local want = (not self._destroyed) and self.HideRobloxUI and self._mainOpen
+	local menuOpen = false
+	pcall(function() menuOpen = GuiService.MenuIsOpen end)
+	local want = (not self._destroyed) and self.HideRobloxUI and self._mainOpen and not menuOpen
 	if want and not self._rbx then
 		local saved = { core = {}, topbar = nil, guis = {}, objs = {} }
 		for _, t in ipairs(Enum.CoreGuiType:GetEnumItems()) do
@@ -4289,7 +5481,9 @@ function RailUI:_applyRobloxUI()
 		pcall(function() saved.topbar = StarterGui:GetCore("TopbarEnabled") end)
 		local seen = {}
 		local function consider(g)
-			if g == self.Gui or tostring(g.Name):find("^RailUI_") or seen[g] then return end
+			local name = tostring(g.Name)
+			if g == self.Gui or seen[g] or name:find("^RailUI_") or name:find("^RailHub_") or name:find("^Obsidian_") or name:find("^AC_Mobile") then return end -- the hub's own windows
+			if g.Name == "RobloxGui" then return end -- holds the Roblox menu: disabled = the menu never shows
 			seen[g] = true
 			if g:IsA("ScreenGui") then
 				if g.Enabled then table.insert(saved.guis, g) end
@@ -4473,8 +5667,8 @@ function RailUI:_narrowWidth()
 	if self.TabView ~= 3 then -- list views (custom window attached): only shrink as far as needed
 		return math.floor(math.max(math.min(M.BaseW, avail), math.min(self:_sidebarWidth() + 220, M.BaseW)))
 	end
-	local want = M.NarrowW or gridWidth(math.max(gridCols(M.BaseW) - 1, 2))
-	return math.floor(math.max(math.min(want, avail), math.min(gridWidth(2), M.BaseW)))
+	local want = M.NarrowW or math.max(gridWidth(math.max(gridCols(M.BaseW) - 1, 1)), GRID_MIN)
+	return math.floor(math.max(math.min(want, avail), math.min(GRID_MIN, M.BaseW)))
 end
 
 -- narrow <-> wide: the left edge stays where it is (clamped so main + window stay on screen)
@@ -4484,8 +5678,13 @@ function RailUI:_setNarrow(on, instant)
 	M.Narrow = on
 	M.Squeeze = 0 -- the width is computed fresh below (the monitor adapting starts over)
 	local sc = self:_screen()
+	local att = on and self:_fwAttached() or nil
+	if att and att.Custom and att.W > sc.X - 22 - self:_mainMinW() then -- e.g. the view with names needs more room
+		att.W = self:_customWidth(att.Id, true)
+		att.Fit(false)
+	end
 	local old = M.W
-	local new = on and self:_narrowWidth() or M.BaseW
+	local new = on and self:_narrowWidth() or self:_wideW()
 	local left = sc.X / 2 + M.Rest.X.Offset - old / 2
 	local maxLeft = on and (sc.X - 6 - (new + 10 + self:_attW())) or (sc.X - 6 - new)
 	left = math.clamp(left, 6, math.max(maxLeft, 6))
@@ -4494,7 +5693,7 @@ function RailUI:_setNarrow(on, instant)
 	local target = UDim2.fromOffset(new, M.H)
 	local animate = not instant and M.Frame.Visible
 	if animate then
-		tweenEx(M.Frame, { Size = target, Position = M.Rest }, 0.34)
+		self:_mainTween({ Size = target, Position = M.Rest }, 0.34)
 	else
 		M.Frame.Size = target
 		M.Frame.Position = M.Rest
@@ -4502,6 +5701,139 @@ function RailUI:_setNarrow(on, instant)
 	self:_layoutMain()
 	self:_refreshMain()
 	self:_placeAttached(animate and 0.34 or nil)
+end
+
+-- the bar turns into the main window. p = 0: exactly the bar, p = 1: exactly the window. everything in between (place, width, height, corners,
+-- what is visible) comes from this one number, so nothing can run apart. it is moved by a spring like the ones of iOS and keeps its speed when
+-- it is turned around half way.
+--   plate = the glass, ghost = a copy of the bar with all its buttons (grows with the width, its upper edge stays the upper edge),
+--   main window = scaled to the width and cut to the height of the shape
+local MORPH_W, MORPH_Z = 2 * math.pi / 0.155, 0.9 -- speed (one swing in s at 1x), damping: hardly any overshoot
+local function ramp(x, a, b) -- soft 0 .. 1 between a and b
+	local t = math.clamp((x - a) / (b - a), 0, 1)
+	return t * t * (3 - 2 * t)
+end
+
+function RailUI:_morphEnd(closed)
+	local M = self.Main
+	local m = M and M.Morph
+	if not m then return end
+	M.Morph = nil
+	m.conn:Disconnect()
+	m.plate:Destroy()
+	m.ghost:Destroy()
+	self.Bar.Visible = true
+	for _, c in ipairs(m.corners) do c[1].CornerRadius = c[2] end
+	M.Frame.Size = UDim2.fromOffset(M.W, M.H)
+	M.Frame.Position = M.Rest
+	M.Scale.Scale = 1
+	M.Frame.GroupTransparency = m.to
+	if m.to == 0 and closed then
+		M.Frame.Visible = false
+		self:_syncNarrow(true)
+	end
+	if m.to == 1 then M.Frame.GroupTransparency = 0 end
+end
+
+function RailUI:_morph(open)
+	local M, k = self.Main, self:_k()
+	local m = M.Morph
+	if m then -- turned around on the way
+		m.to = open and 1 or 0
+		m.home = nil
+		self:_setBarHidden(open, true)
+		self.Bar.Visible = false
+		return
+	end
+	if M.PosTween then
+		M.PosTween:Cancel()
+		M.PosTween = nil
+	end
+	self:_glideStop(M.Frame)
+	m = { p = open and 0 or 1, v = 0, to = open and 1 or 0, corners = {}, fades = {} }
+	M.Morph = m
+	if open then -- where the bar is right now, also in the middle of a movement
+		local at = self.Bar.Position
+		if at.Y.Offset > -44 * k and at.Y.Offset < self:_screen().Y then m.home = Vector2.new(at.X.Offset, at.Y.Offset) end
+	end
+	m.plate = create("Frame", { Name = "MorphGlass", AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 5, Parent = self.Gui })
+	glassLayer(m.plate, 22)
+	m.ghost = create("CanvasGroup", {
+		Name = "MorphBar", AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.fromOffset(self._barW, 44), BackgroundTransparency = 1, ZIndex = 5, Parent = self.Gui,
+	})
+	m.ghostScale = create("UIScale", { Scale = k, Parent = m.ghost })
+	local copy = self.BarContent:Clone()
+	if copy then
+		for _, d in ipairs(copy:GetDescendants()) do -- the + is faint while the window is open: the copy shows it the way it looks in the bar
+			for _, prop in ipairs({ "BackgroundTransparency", "Transparency", "TextTransparency" }) do
+				local base = d:GetAttribute("RailBase_" .. prop)
+				if base ~= nil then pcall(function() d[prop] = base end) end
+			end
+		end
+		copy.Parent = m.ghost
+	end
+	for _, d in ipairs(m.plate:GetDescendants()) do
+		if d:IsA("UICorner") then
+			table.insert(m.corners, { d, d.CornerRadius, plate = true })
+		elseif d:IsA("UIStroke") then
+			table.insert(m.fades, { d, "Transparency", d.Transparency })
+		elseif d:IsA("GuiObject") then
+			table.insert(m.fades, { d, "BackgroundTransparency", d.BackgroundTransparency })
+		end
+	end
+	for _, d in ipairs(M.Frame:GetChildren()) do
+		if d.Name == "Glass" then
+			for _, c in ipairs(d:GetDescendants()) do
+				if c:IsA("UICorner") then table.insert(m.corners, { c, c.CornerRadius }) end
+			end
+		end
+	end
+
+	local function paint()
+		local bw, bh = self._barW * k, 44 * k
+		local from = m.home or self._pos
+		local sc, p = self:_screen(), m.p
+		local bx, by = from.X + bw / 2, from.Y + bh / 2
+		local wx, wy = sc.X * M.Rest.X.Scale + M.Rest.X.Offset, sc.Y * M.Rest.Y.Scale + M.Rest.Y.Offset
+		local w, h = math.max(bw + (M.W - bw) * p, 40), math.max(bh + (M.H - bh) * p, 20)
+		local x, y = bx + (wx - bx) * p, by + (wy - by) * p
+		local r = 22 * k + (24 - 22 * k) * p
+		local s = w / M.W -- the window: as wide as the shape, cut off at its lower edge
+		m.plate.Position, m.plate.Size = UDim2.fromOffset(math.floor(x + 0.5), math.floor(y + 0.5)), UDim2.fromOffset(math.floor(w + 0.5), math.floor(h + 0.5))
+		M.Frame.Position, M.Frame.Size, M.Scale.Scale = m.plate.Position, UDim2.fromOffset(M.W, math.floor(h / s + 0.5)), s
+		m.ghost.Position, m.ghostScale.Scale = UDim2.fromOffset(math.floor(x + 0.5), math.floor(y - h / 2 + 0.5)), w / self._barW
+		for _, c in ipairs(m.corners) do c[1].CornerRadius = UDim.new(0, math.max(c.plate and r or r / s, 0)) end
+		-- the buttons leave first, then the page comes, the glass of the bar goes last: there is always one closed surface
+		m.ghost.GroupTransparency = ramp(p, 0.04, 0.4)
+		M.Frame.GroupTransparency = 1 - ramp(p, 0.18, 0.62)
+		local gone = ramp(p, 0.4, 0.8)
+		if gone ~= m.gone then
+			m.gone = gone
+			for _, f in ipairs(m.fades) do f[1][f[2]] = 1 - (1 - f[3]) * (1 - gone) end
+		end
+	end
+	self:_setBarHidden(open, true)
+	self.Bar.Visible = false
+	paint()
+	m.conn = RunService.RenderStepped:Connect(function(dt)
+		if self._destroyed then
+			m.conn:Disconnect()
+			return
+		end
+		-- never more than one normal frame at a time: a long frame (the page was just built, a hitch) makes it a touch later, it never jumps
+		dt = math.min(dt, 1 / 60)
+		local speed = MORPH_W * self.MorphSpeed
+		local steps = math.max(math.ceil(dt * speed * 8), 4) -- fine steps: just as precise at every speed
+		for _ = 1, steps do
+			m.v += (speed * speed * (m.to - m.p) - 2 * MORPH_Z * speed * m.v) * dt / steps
+			m.p += m.v * dt / steps
+		end
+		if m.to == 0 and m.p < 0.004 or math.abs(m.to - m.p) < 0.002 and math.abs(m.v) < speed * 0.005 then
+			self:_morphEnd(true)
+		else
+			paint()
+		end
+	end)
 end
 
 function RailUI:_syncNarrow(instant)
@@ -4513,28 +5845,63 @@ function RailUI:_syncNarrow(instant)
 end
 
 -- puts the attached window next to the main window (right side, left side if there is no room); dur = tween seconds
-function RailUI:_placeAttached(dur)
+function RailUI:_fwBlock(w, least)
+	w.BusyUntil = os.clock() + least
+	if w.Busy then return end
+	w.Busy = true
+	local shield = create("TextButton", {
+		Name = "Shield", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Active = true, ZIndex = 1000, Parent = w.Frame,
+	})
+	pcall(function() w.Frame.Interactable = false end)
+	local t0 = os.clock()
+	task.spawn(function()
+		while w.Frame.Parent and not self._destroyed and os.clock() - t0 < 4 do
+			task.wait()
+			local e = self._glides and self._glides[w.Frame]
+			local moving = e ~= nil and (math.abs(e.tx - e.x) > 1 or math.abs(e.ty - e.y) > 1)
+			if not moving and os.clock() > w.BusyUntil then break end
+		end
+		w.Busy = false
+		shield:Destroy()
+		pcall(function() w.Frame.Interactable = true end)
+	end)
+end
+
+function RailUI:_placeAttached(dur, slow)
 	local aw = self:_fwAttached()
 	local M = self.Main
 	if not aw or not M then return end
+	local before = aw.Side
 	local sc = self:_screen()
 	local left = sc.X / 2 + M.Rest.X.Offset - M.W / 2
 	local top = sc.Y / 2 + M.Rest.Y.Offset - M.H / 2
-	-- keeps its side as long as it fits (no flipping while the main window adapts to a monitor)
+	-- keeps its side as long as it fits (no flipping while the main window adapts to a monitor). EPS: offsets are whole pixels, half a pixel
+	-- too much is no reason to change the side
+	local EPS = 2
+	if not M.Dragging and not M.Resizing then -- room for the pair, but not where the main window is: it moves aside
+		local whole = M.W + 10 + aw.W
+		if whole <= sc.X - 12 + EPS and left + whole > sc.X - 6 + EPS and left - aw.W - 10 < 6 - EPS then
+			left = math.max(sc.X - 6 - whole, 6)
+			M.Rest = UDim2.new(0.5, math.floor(left + M.W / 2 - sc.X / 2), 0.5, M.Rest.Y.Offset)
+			if dur and dur > 0 then self:_mainTween({ Position = M.Rest }, dur) else M.Frame.Position = M.Rest end
+		end
+	end
 	local xr, xl = left + M.W + 10, left - aw.W - 10
+	local fitsR, fitsL = xr + aw.W <= sc.X - 6 + EPS, xl >= 6 - EPS
 	local x
-	if aw.Side == -1 and xl >= 6 then
+	if fitsL and (aw.Side == -1 or not fitsR) then
 		x, aw.Side = xl, -1
-	elseif xr + aw.W <= sc.X - 6 then
+	elseif fitsR or left + M.W / 2 <= sc.X / 2 then
 		x, aw.Side = xr, 1
 	else
 		x, aw.Side = xl, -1
 	end
-	x = math.clamp(x, 6, math.max(sc.X - aw.W - 6, 6))
+	x = math.floor(math.clamp(x, 6 - EPS, math.max(sc.X - aw.W - 6 + EPS, 6)) + 0.5)
 	if aw.Custom then
 		local h = aw.Collapsed and FW_HEAD or aw.Height()
 		top = math.clamp(top, 6, math.max(sc.Y - h - 6, 6))
 	end
+	if slow or dur and dur > 0 and before ~= aw.Side then self:_fwBlock(aw, dur or 0.3) end
 	aw.Home = Vector2.new(x, top)
 	local pos = UDim2.fromOffset(x, top)
 	if aw.PosTween then
@@ -4542,7 +5909,10 @@ function RailUI:_placeAttached(dur)
 		aw.PosTween = nil
 	end
 	if dur and dur > 0 then
+		self:_glideStop(aw.Frame)
 		aw.PosTween = tweenEx(aw.Frame, { Position = pos }, dur)
+	elseif M.Dragging then
+		self:_glideTo(aw.Frame, pos, slow, M.Frame)
 	else
 		aw.Frame.Position = pos
 	end
@@ -4617,6 +5987,82 @@ function RailUI:CloseWindow(id)
 	if w then self:_closeWindow(w) end
 end
 
+-- narrowest usable main window next to an attached window
+function RailUI:_mainMinW()
+	local base = self.Main and self.Main.BaseW or 560
+	return math.min(self.TabView == 3 and GRID_MIN or (self:_sidebarWidth() + 220), base)
+end
+
+-- width of a custom window: the wanted one as long as it fits. attached: 388 = comfortable main window in the list views;
+-- when not even MinWidth fits next to that, both get as narrow as needed so they never overlap
+function RailUI:_customWidth(id, attached)
+	local custom = self.CustomWindows[id]
+	local sw = self:_screen().X
+	local minW = custom.MinWidth or 250
+	local want = (custom.ResizeWidth and self.CustomW[id]) or custom.Width or 320
+	local room = sw - 24
+	if attached then
+		room = sw - 28 - 388
+		if room < minW then
+			return math.floor(math.min(want, math.clamp(sw - 22 - self:_mainMinW(), math.min(200, minW), minW)))
+		end
+	end
+	return math.floor(math.clamp(want, math.min(minW, room), room))
+end
+
+-- a window that was opened without the main window and never dragged (Auto) docks to it / goes back to the middle
+function RailUI:_dockAuto()
+	if self:_fwAttached() then return nil end
+	for i = #self._fws, 1, -1 do
+		local w = self._fws[i]
+		if w.Auto and w.Custom and not w.Closing then
+			w.Attached, w.Side = true, 1
+			w.W = self:_customWidth(w.Id, true)
+			w.Fit(false)
+			self.Main.Narrow = nil -- the main window computes its width for this window
+			return w
+		end
+	end
+	return nil
+end
+function RailUI:_centerAuto(w, dur)
+	w.Attached = false
+	w.W = self:_customWidth(w.Id, false)
+	w.Fit(false)
+	local sc = self:_screen()
+	local pos = UDim2.fromOffset(math.floor((sc.X - w.W) / 2), math.floor(math.max((sc.Y - w.Height()) / 2, 6)))
+	if w.PosTween then
+		w.PosTween:Cancel()
+		w.PosTween = nil
+	end
+	if dur then w.PosTween = tweenEx(w.Frame, { Position = pos }, dur) else w.Frame.Position = pos end
+end
+
+-- rotation, other window size: fit the main window and every custom window again
+function RailUI:_screenChanged()
+	local sc = self:_screen()
+	if self._lastScreen == sc then return end
+	self._lastScreen = sc
+	for _, w in ipairs(self._fws) do
+		if w.Custom and not w.Closing then
+			if w.Auto and not w.Attached then
+				self:_centerAuto(w)
+			else
+				w.W = self:_customWidth(w.Id, w.Attached)
+				if not w.Attached then
+					local p = w.Frame.Position
+					w.Frame.Position = UDim2.fromOffset(math.clamp(p.X.Offset, 0, math.max(sc.X - w.W, 0)), math.clamp(p.Y.Offset, 0, math.max(sc.Y - FW_HEAD, 0)))
+				end
+			end
+		end
+	end
+	local M = self.Main
+	if M then
+		M.Narrow = nil
+		self:_syncNarrow(true)
+	end
+end
+
 -- opens (attached to the main window when that is open, free otherwise); called again = close
 function RailUI:OpenWindow(id)
 	local def = self.CustomWindows[id]
@@ -4632,10 +6078,14 @@ function RailUI:OpenWindow(id)
 		local aw = self:_fwAttached()
 		if aw then
 			self:_closeWindow(aw, { keepNarrow = true })
-			M.Narrow = nil
+		end
+		M.Narrow = nil
+	else -- like beside the main window: one untouched window at a time, dragged ones stay
+		for _, x in ipairs(table.clone(self._fws)) do
+			if x.Auto and x.Custom then self:_closeWindow(x) end
 		end
 	end
-	local w = self:_newWindow(id, attach, {})
+	local w = self:_newWindow(id, attach, { auto = not attach })
 	if attach then
 		self:_syncNarrow() -- main gets its final size / position first, the window starts from there
 		self:_placeAttached()
@@ -4665,13 +6115,12 @@ function RailUI:_newWindow(id, attached, opts)
 	local custom = self.CustomWindows[id]
 	local W = self:_fwWidth()
 	if custom then
-		local room = self:_screen().X - 24
-		if attached then room = self:_screen().X - 28 - 388 end -- 388 = narrowest usable main window in the list views
-		W = math.floor(math.clamp(custom.Width or 320, 250, math.max(room, 250)))
+		W = self:_customWidth(id, attached)
 	end
 	local w = {
 		Id = id, Attached = attached, Collapsed = opts.collapsed == true, Closing = false, Conns = {},
 		Home = Vector2.new(0, 0), Side = 1, W = W, UserH = opts.userH, Custom = custom,
+		Auto = opts.auto == true, -- opened without the main window and not dragged yet: docks when it opens
 	}
 	local frame = create("CanvasGroup", {
 		Name = "FeatureWindow", Size = UDim2.fromOffset(W, 200), Position = UDim2.fromOffset(opts.x or 0, opts.y or 0),
@@ -4706,19 +6155,37 @@ function RailUI:_newWindow(id, attached, opts)
 	Icons.Close(closeHolder, Theme.Text)
 	local collapseBtn, collapseHolder = headerButton(-38)
 	local lockBtn, lockHolder = headerButton(-68)
+	-- what gets pinned: the feature of this window. a custom window has one if a menu entry opens it directly (AddFeature({ Window = id }))
+	local pinId = id
+	if custom then
+		pinId = nil
+		for _, fid in ipairs(self.FeatureOrder) do
+			if self.Features[fid].Window == id then pinId = fid break end
+		end
+	end
+	-- a long word (German, Russian) does not fit into the button: a pin icon says the same
+	local pinIcon = math.max(textWidth(T.pin, 12, Theme.FontBold), textWidth(T.pinned, 12, Theme.FontBold)) > 48
+	local pinW = pinIcon and 36 or 52
+	w.PinId = pinId
 	local pin = create("TextButton", {
-		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -98, 0, FW_HEAD / 2), Size = UDim2.fromOffset(52, 24),
-		AutoButtonColor = false, Text = T.pin, TextColor3 = Theme.Text, Font = Theme.FontBold, TextSize = 12,
+		Name = "Pin", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -98, 0, FW_HEAD / 2), Size = UDim2.fromOffset(pinW, 24),
+		AutoButtonColor = false, Text = pinIcon and "" or T.pin, TextColor3 = Theme.Text, Font = Theme.FontBold, TextSize = 12,
 		BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.9, BorderSizePixel = 0, ZIndex = 3,
 		Parent = frame,
 	}, { corner(UDim.new(1, 0)), stroke(0.86) })
+	if pinIcon then
+		local holder = iconHolder(pin)
+		create("UIScale", { Scale = 0.8, Parent = holder })
+		Icons.Pin(holder, Theme.Text)
+	end
 	interactive(pin, nil, nil, 0.94) -- press scale only: the fill depends on the pinned state, see Redraw
 	pin.MouseEnter:Connect(function()
-		tween(pin, { BackgroundTransparency = self:IsPinned(w.Id) and 0.42 or 0.82 }, 0.12)
+		tween(pin, { BackgroundTransparency = self:IsPinned(pinId) and 0.42 or 0.82 }, 0.12)
 	end)
 	pin.MouseLeave:Connect(function()
-		tween(pin, { BackgroundTransparency = self:IsPinned(w.Id) and 0.55 or 0.9 }, 0.12)
+		tween(pin, { BackgroundTransparency = self:IsPinned(pinId) and 0.55 or 0.9 }, 0.12)
 	end)
+	w.Title.Size = UDim2.new(1, -(16 + 98 + (pinId and pinW + 4 or 0)), 0, FW_HEAD)
 	local line = create("Frame", {
 		Position = UDim2.fromOffset(12, FW_HEAD), Size = UDim2.new(1, -24, 0, 1), BackgroundColor3 = Color3.new(1, 1, 1),
 		BackgroundTransparency = 0.9, BorderSizePixel = 0, ZIndex = 2, Parent = frame,
@@ -4735,11 +6202,10 @@ function RailUI:_newWindow(id, attached, opts)
 		w.Body = scroll
 		if custom.FullBleed then -- header floats above the content
 			header.ZIndex = 3
-			w.Title.ZIndex, closeBtn.ZIndex, collapseBtn.ZIndex, lockBtn.ZIndex = 4, 4, 4, 4
+			w.Title.ZIndex, closeBtn.ZIndex, collapseBtn.ZIndex, lockBtn.ZIndex, pin.ZIndex = 4, 4, 4, 4, 4
 			line.Visible = false
 		end
-		pin.Visible = false
-		w.Title.Size = UDim2.new(1, -(16 + 98), 0, FW_HEAD)
+		pin.Visible = pinId ~= nil
 	else
 		scroll = create("ScrollingFrame", {
 			Name = "Body", Position = UDim2.fromOffset(8, FW_HEAD + 8), Size = UDim2.new(1, -16, 1, -(FW_HEAD + 8 + 22)),
@@ -4761,6 +6227,17 @@ function RailUI:_newWindow(id, attached, opts)
 	Icons.ResizeBar(iconHolder(grip), Theme.SubText)
 	interactive(grip, 1, 1, 0.9)
 
+	-- width grip (custom windows with ResizeWidth): two bars on the side away from the main window
+	local wgrip
+	if custom and custom.ResizeWidth then
+		wgrip = create("TextButton", {
+			Name = "WidthGrip", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -1, 0, 100), Size = UDim2.fromOffset(16, 56),
+			BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = 6, Parent = frame,
+		})
+		Icons.ResizeBarV(iconHolder(wgrip), Theme.SubText)
+		interactive(wgrip, 1, 1, 0.9)
+	end
+
 	function w.MinHeight()
 		return math.min((custom and custom.MinHeight) or FW_MIN_H, math.max(self:_screen().Y - 24, FW_MIN_H))
 	end
@@ -4772,8 +6249,22 @@ function RailUI:_newWindow(id, attached, opts)
 		return math.clamp(base, minH, math.max(sc.Y - 24, minH))
 	end
 	-- collapsed = header only
+	-- entry without a page: name and star share the space the buttons leave free
+	function w.FitTitle()
+		if not w.Star then return end
+		local free = w.W - 16 - 24 - 2 - pinW - 98
+		local size, need = 16, nil
+		repeat
+			size -= 1
+			need = math.ceil(textWidth(w.Title.Text, size, Theme.FontBold)) + 2
+		until need <= free or size <= 12
+		w.Title.TextSize = size
+		w.Title.Size = UDim2.fromOffset(math.min(need, free), FW_HEAD)
+		w.Star.Position = UDim2.fromOffset(16 + math.min(need, free) + 12, FW_HEAD / 2)
+	end
 	function w.Fit(animate)
 		if w.Closing then return end
+		w.FitTitle()
 		local full = w.Height()
 		-- body + height grip keep their full size, the window frame only clips them while it collapses
 		if custom then
@@ -4784,6 +6275,11 @@ function RailUI:_newWindow(id, attached, opts)
 			scroll.Size = UDim2.new(1, -16, 0, math.max(full - (FW_HEAD + 8 + 22), 10))
 		end
 		grip.Position = UDim2.new(0.5, 0, 0, full - 2)
+		if wgrip then
+			local leftSide = w.Attached and w.Side == -1 -- attached left of main: the free edge is the left one
+			wgrip.AnchorPoint = Vector2.new(leftSide and 0 or 1, 0.5)
+			wgrip.Position = UDim2.new(leftSide and 0 or 1, leftSide and 1 or -1, 0, math.floor(FW_HEAD + (full - FW_HEAD) / 2))
+		end
 		local size = UDim2.fromOffset(w.W, w.Collapsed and FW_HEAD or full)
 		if animate then
 			tweenEx(frame, { Size = size }, 0.28)
@@ -4796,12 +6292,14 @@ function RailUI:_newWindow(id, attached, opts)
 					scroll.Visible = false
 					line.Visible = false
 					grip.Visible = false
+					if wgrip then wgrip.Visible = false end
 				end
 			end)
 		else
 			scroll.Visible = true
 			line.Visible = not (custom and custom.FullBleed)
 			grip.Visible = true
+			if wgrip then wgrip.Visible = true end
 		end
 	end
 
@@ -4812,8 +6310,15 @@ function RailUI:_newWindow(id, attached, opts)
 		if w.Collapsed then Icons.ChevronDown(collapseHolder, Theme.Text) else Icons.ChevronUp(collapseHolder, Theme.Text) end
 		for _, c in ipairs(lockHolder:GetChildren()) do c:Destroy() end
 		if self.WindowsLocked then Icons.Lock(lockHolder, Theme.Accent) else Icons.Grip(lockHolder, Theme.SubText) end
-		local pinned = self:IsPinned(w.Id)
-		pin.Text = pinned and T.pinned or T.pin
+		if not pinId then return end
+		if custom then -- the star of the entry (on a page it stands behind the name as well)
+			if w.Star then w.Star:Destroy() end
+			w.Star = self:_starButton(frame, pinId, UDim2.fromOffset(0, FW_HEAD / 2), UDim2.fromOffset(24, FW_HEAD - 4))
+			w.Star.ZIndex = lockBtn.ZIndex
+			w.FitTitle()
+		end
+		local pinned = self:IsPinned(pinId)
+		if not pinIcon then pin.Text = pinned and T.pinned or T.pin end
 		pin.BackgroundColor3 = pinned and Theme.Accent or Color3.new(1, 1, 1)
 		tween(pin, { BackgroundTransparency = pinned and 0.55 or 0.9 }, 0.12)
 	end
@@ -4826,14 +6331,16 @@ function RailUI:_newWindow(id, attached, opts)
 		if w.Attached and w.Custom then self:_placeAttached(0.28) end
 	end)
 	lockBtn.Activated:Connect(function() self:SetWindowsLocked(not self.WindowsLocked) end)
-	pin.Activated:Connect(function() self:SetPinned(w.Id, not self:IsPinned(w.Id)) end)
+	pin.Activated:Connect(function()
+		if pinId then self:SetPinned(pinId, not self:IsPinned(pinId)) end
+	end)
 
 	-- drag by the header; the first real move detaches the window from the main window
 	local drag
 	header.InputBegan:Connect(function(input)
 		if not isPress(input) then return end
 		self:_fwFront(w)
-		if self.WindowsLocked or drag or w.Closing then return end
+		if self.WindowsLocked or drag or w.Closing or w.Busy then return end -- Busy: on its way to the other side
 		drag = {
 			input = input, start = Vector2.new(input.Position.X, input.Position.Y),
 			ox = frame.Position.X.Offset, oy = frame.Position.Y.Offset, moved = false,
@@ -4846,6 +6353,7 @@ function RailUI:_newWindow(id, attached, opts)
 		if not drag.moved then
 			if d.Magnitude < 6 then return end
 			drag.moved = true
+			w.Auto = false -- the user picked the spot
 			if w.PosTween then
 				w.PosTween:Cancel()
 				w.PosTween = nil
@@ -4853,27 +6361,31 @@ function RailUI:_newWindow(id, attached, opts)
 			if w.Attached then
 				w.Attached = false
 				w.UserH = w.UserH or w.Height() -- keeps its height when the main window changes
-				self:_syncNarrow() -- the main window gets wide again, this window is free now
-				self:_refreshPages()
+				drag.freed = true -- the main window gets wide again at the end: building its page now would make the movement stutter
 			end
 		end
 		local sc = self:_screen()
-		frame.Position = UDim2.fromOffset(
+		self:_glideTo(frame, UDim2.fromOffset(
 			math.clamp(drag.ox + d.X, 0, math.max(sc.X - w.W, 0)),
-			math.clamp(drag.oy + d.Y, 0, math.max(sc.Y - FW_HEAD, 0)))
+			math.clamp(drag.oy + d.Y, 0, math.max(sc.Y - FW_HEAD, 0))))
 	end))
 	table.insert(w.Conns, UserInputService.InputEnded:Connect(function(input)
 		if not drag then return end
 		if input == drag.input or (input.UserInputType == Enum.UserInputType.MouseButton1
 			and drag.input.UserInputType == Enum.UserInputType.MouseButton1) then
+			local freed = drag.freed
 			drag = nil
+			if freed then
+				self:_syncNarrow() -- this window is free now
+				self:_refreshPages()
+			end
 		end
 	end))
 
 	-- height resize (not affected by the drag lock)
 	local rs
 	grip.InputBegan:Connect(function(input)
-		if not isPress(input) or rs or w.Closing then return end
+		if not isPress(input) or rs or w.Closing or w.Busy then return end
 		self:_fwFront(w)
 		rs = { input = input, start = Vector2.new(input.Position.X, input.Position.Y), h = frame.Size.Y.Offset }
 	end)
@@ -4898,6 +6410,45 @@ function RailUI:_newWindow(id, attached, opts)
 		end
 	end))
 
+	-- width resize (custom windows with ResizeWidth). attached: grows only into the free room next to the main window
+	if wgrip then
+		local ws
+		wgrip.InputBegan:Connect(function(input)
+			if not isPress(input) or ws or w.Closing then return end
+			self:_fwFront(w)
+			ws = { input = input, x = input.Position.X, w = w.W, ox = frame.Position.X.Offset }
+		end)
+		table.insert(w.Conns, UserInputService.InputChanged:Connect(function(input)
+			if not ws then return end
+			if input ~= ws.input and input.UserInputType ~= Enum.UserInputType.MouseMovement then return end
+			local sc = self:_screen()
+			local M = self.Main
+			local leftSide = w.Attached and w.Side == -1
+			local dx = (input.Position.X - ws.x) * (leftSide and -1 or 1)
+			local minW = custom.MinWidth or 250
+			local maxW
+			if w.Attached and M then
+				local left = sc.X / 2 + M.Rest.X.Offset - M.W / 2
+				maxW = leftSide and (left - 10 - 6) or (sc.X - 6 - (left + M.W + 10))
+			else
+				maxW = sc.X - 6 - frame.Position.X.Offset
+			end
+			local nw = math.floor(math.clamp(ws.w + dx, minW, math.max(maxW, minW)))
+			if nw == w.W then return end
+			w.W = nw
+			w.Fit(false)
+			if w.Attached then self:_placeAttached() end
+		end))
+		table.insert(w.Conns, UserInputService.InputEnded:Connect(function(input)
+			if not ws then return end
+			if input == ws.input or (input.UserInputType == Enum.UserInputType.MouseButton1
+				and ws.input.UserInputType == Enum.UserInputType.MouseButton1) then
+				ws = nil
+				self.CustomW[w.Id] = w.W
+				self:_saveSoon()
+			end
+		end))
+	end
 	table.insert(self._fws, w)
 	self:_fwFront(w)
 	self:_renderWindow(w)
@@ -4985,7 +6536,7 @@ function RailUI:_fwSnapshot()
 		if not w.Closing then
 			table.insert(out, {
 				id = w.Id, x = w.Frame.Position.X.Offset, y = w.Frame.Position.Y.Offset,
-				attached = w.Attached, collapsed = w.Collapsed, userH = w.UserH,
+				attached = w.Attached, collapsed = w.Collapsed, userH = w.UserH, auto = w.Auto,
 			})
 		end
 	end
@@ -4998,7 +6549,7 @@ function RailUI:_fwRestore(list)
 		local ok = (custom or self.Features[s.id]) and (not s.attached
 			or (self._mainOpen and (custom or self.TabView == 3) and not self:_fwAttached()))
 		if ok then
-			self:_newWindow(s.id, s.attached, { x = s.x, y = s.y, collapsed = s.collapsed, userH = s.userH, instant = true })
+			self:_newWindow(s.id, s.attached, { x = s.x, y = s.y, collapsed = s.collapsed, userH = s.userH, auto = s.auto, instant = true })
 		end
 	end
 	self:_syncNarrow(true)
@@ -5034,14 +6585,22 @@ function RailUI:_makeSettings()
 
 	win:AddSection(T.secInterface)
 	self._animEl = win:AddSlider({
-		Name = T.animLabel, Min = 0, Max = 1, Step = 0.05, Default = self.AnimTime, Suffix = " s",
+		Name = T.animLabel, Min = 0, Max = 1, Step = 0.05, Reset = 0.45, Default = self.AnimTime, Suffix = " s",
 		Callback = function(v)
 			self.AnimTime = v
 			self:_saveSoon()
 		end,
 	})
+	win:AddToggle({
+		Name = T.morph, Default = self.MorphOn,
+		Callback = function(on) self:SetMorph(on == true) end,
+	})
+	win:AddSlider({
+		Name = T.morphSpeed, Min = 0.25, Max = 2, Step = 0.05, Reset = 1, Default = self.MorphSpeed, Suffix = "x",
+		Callback = function(v) self:SetMorphSpeed(v) end,
+	})
 	self._scaleEl = win:AddSlider({
-		Name = T.barSize, Min = 0.7, Max = 1.4, Step = 0.05, Default = self.BarScale, Suffix = "x",
+		Name = T.barSize, Min = 0.7, Max = 1.4, Step = 0.05, Reset = 1, Default = self.BarScale, Suffix = "x",
 		Callback = function(v) self:SetBarScale(v) end,
 	})
 	self._glassEl = win:AddToggle({
@@ -5075,10 +6634,24 @@ function RailUI:_makeSettings()
 		end,
 	})
 
+	win:AddSection(T.viewFeatures)
+	win:AddDropdown({
+		Name = T.tileLayout, Options = { T.tileAbove, T.tileBeside }, Default = self.TileLayout == "beside" and T.tileBeside or T.tileAbove,
+		Callback = function(label) self:SetTiles({ Layout = label == T.tileBeside and "beside" or "above" }) end,
+	})
+	win:AddSlider({
+		Name = T.tileSize, Min = 0.7, Max = 1.5, Step = 0.05, Reset = 1, Default = self.TileSize, Suffix = "x",
+		Callback = function(v) self:SetTiles({ Size = v }) end,
+	})
+	win:AddToggle({
+		Name = T.tileCenter, Default = self.TileCenter,
+		Callback = function(on) self:SetTiles({ Center = on == true }) end,
+	})
+
 	-- colors are baked into the frames, so the UI is rebuilt when a color / the glass transparency is released
 	win:AddSection(T.secTheme)
 	win:AddColorPicker({
-		Name = T.accent, Default = Theme.Accent,
+		Name = T.accent, Reset = DEFAULT_THEME.Accent, Default = Theme.Accent,
 		OnCommit = function(c) self:SetTheme({ accent = c }) end,
 	})
 	win:AddColorPicker({
@@ -5086,26 +6659,28 @@ function RailUI:_makeSettings()
 		OnCommit = function(c) self:SetTheme({ glass = c }) end,
 	})
 	win:AddSlider({
-		Name = T.glassTransp, Min = 0, Max = 0.8, Step = 0.05, Default = Theme.GlassTransparency,
+		Name = T.glassTransp, Min = 0, Max = 0.8, Step = 0.05, Reset = DEFAULT_THEME.GlassTransparency, Default = Theme.GlassTransparency,
 		OnCommit = function(v) self:SetTheme({ glassTransparency = v }) end,
 	})
 	self._blurEl = win:AddSlider({
-		Name = T.blur, Min = 0, Max = 24, Step = 1, Default = self.BlurSize,
+		Name = T.blur, Min = 0, Max = 24, Step = 1, Reset = BLUR_DEFAULT_SIZE, Default = self.BlurSize,
 		Callback = function(v) self:SetBlur(v, true) end,
 	})
 	local blurLabels = {}
 	for _, m in ipairs(BLUR_ORDER) do table.insert(blurLabels, BLUR_LABELS[m]) end
 	self._blurModeEl = win:AddDropdown({
-		Name = "Blur mode", Options = blurLabels, Default = BLUR_LABELS[self.BlurMode],
+		Name = "Blur mode", Options = blurLabels, Default = BLUR_LABELS[self.BlurAuto and "auto" or self.BlurMode],
 		Callback = function(label)
 			for _, m in ipairs(BLUR_ORDER) do
 				if BLUR_LABELS[m] == label then self:SetBlurMode(m) end
 			end
 		end,
 	})
-	win:AddParagraph("Behind the UI", "Uses DepthOfField on glass parts: PC only, needs graphics level 8+. The mobile client does not render it, use Full screen there. The alignment calibrates itself from the first mouse movement; Blur diagnose prints the details.")
+	self._blurInfoEl = win:AddParagraph("", "Auto picks the blur that fits your device.")
+	self:_blurInfo()
+	win:AddParagraph("Behind the UI", "Uses DepthOfField on glass parts: only PC clients render it, from graphics level 8. The alignment calibrates itself from the first mouse movement; Blur diagnose prints the details.")
 	win:AddSlider({
-		Name = "Blur inset", Min = 0, Max = 24, Step = 1, Default = self.BlurInset, Suffix = " px",
+		Name = "Blur inset", Min = 0, Max = 24, Step = 1, Reset = BLUR_DEFAULT_INSET, Default = self.BlurInset, Suffix = " px",
 		Callback = function(v)
 			self.BlurInset = v
 			self:_saveSoon()
@@ -5123,14 +6698,14 @@ function RailUI:_makeSettings()
 		Callback = function(on) self.BlurDebug = on end,
 	})
 	win:AddSlider({
-		Name = "Blur offset X", Min = -200, Max = 200, Step = 1, Default = self.BlurOffX, Suffix = " px",
+		Name = "Blur offset X", Min = -200, Max = 200, Step = 1, Reset = 0, Default = self.BlurOffX, Suffix = " px",
 		Callback = function(v)
 			self.BlurOffX = v
 			self:_saveSoon()
 		end,
 	})
 	win:AddSlider({
-		Name = "Blur offset Y", Min = -200, Max = 200, Step = 1, Default = self.BlurOffY, Suffix = " px",
+		Name = "Blur offset Y", Min = -200, Max = 200, Step = 1, Reset = 0, Default = self.BlurOffY, Suffix = " px",
 		Callback = function(v)
 			self.BlurOffY = v
 			self:_saveSoon()
@@ -5239,7 +6814,6 @@ local ACCENT_PRESETS = {
 	{ Name = "Green", Color = Color3.fromRGB(80, 200, 120) },
 	{ Name = "Teal", Color = Color3.fromRGB(60, 200, 200) },
 	{ Name = "Silver", Color = Color3.fromRGB(215, 218, 230) },
-    { Name = "OLED", Color = Color3.fromRGB(1, 1, 1) },
 }
 local TINT_PRESETS = {
 	{ Name = "Midnight", Color = Color3.fromRGB(22, 26, 40) },
@@ -5267,11 +6841,11 @@ function RailUI:_setupSteps()
 
 	local look = newFeat(2)
 	look:AddSwatches({
-		Name = T.accent, Options = ACCENT_PRESETS, Default = Theme.Accent,
+		Name = T.accent, Options = ACCENT_PRESETS, Reset = DEFAULT_THEME.Accent, Default = Theme.Accent,
 		Callback = function(c) self:SetTheme({ accent = c }) end,
 	})
 	look:AddColorPicker({
-		Name = T.customAccent, Default = Theme.Accent,
+		Name = T.customAccent, Reset = DEFAULT_THEME.Accent, Default = Theme.Accent,
 		OnCommit = function(c) self:SetTheme({ accent = c }) end,
 	})
 	look:AddSwatches({
@@ -5279,7 +6853,7 @@ function RailUI:_setupSteps()
 		Callback = function(c) self:SetTheme({ glass = c }) end,
 	})
 	look:AddSlider({
-		Name = T.glassTransp, Min = 0, Max = 0.8, Step = 0.05, Default = Theme.GlassTransparency,
+		Name = T.glassTransp, Min = 0, Max = 0.8, Step = 0.05, Reset = DEFAULT_THEME.GlassTransparency, Default = Theme.GlassTransparency,
 		OnCommit = function(v) self:SetTheme({ glassTransparency = v }) end,
 	})
 	steps[2] = { kind = "page", title = T.setupLook, subtitle = T.setupLookSub, feat = look }
@@ -5290,18 +6864,18 @@ function RailUI:_setupSteps()
 		Callback = function(on) self:SetGlassButtons(on) end,
 	})
 	fx:AddSlider({
-		Name = T.blur, Min = 0, Max = 24, Step = 1, Default = self.BlurSize,
+		Name = T.blur, Min = 0, Max = 24, Step = 1, Reset = BLUR_DEFAULT_SIZE, Default = self.BlurSize,
 		Callback = function(v) self:SetBlur(v) end,
 	})
 	fx:AddSlider({
-		Name = T.animLabel, Min = 0, Max = 1, Step = 0.05, Default = self.AnimTime, Suffix = " s",
+		Name = T.animLabel, Min = 0, Max = 1, Step = 0.05, Reset = 0.45, Default = self.AnimTime, Suffix = " s",
 		Callback = function(v) self:SetAnimTime(v) end,
 	})
 	steps[3] = { kind = "page", title = T.setupFx, subtitle = T.setupFxSub, feat = fx }
 
 	local lay = newFeat(4)
 	lay:AddSlider({
-		Name = T.barSize, Min = 0.7, Max = 1.4, Step = 0.05, Default = self.BarScale, Suffix = "x",
+		Name = T.barSize, Min = 0.7, Max = 1.4, Step = 0.05, Reset = 1, Default = self.BarScale, Suffix = "x",
 		Callback = function(v) self:SetBarScale(v) end,
 	})
 	local modeNames = modeLabels(T)
@@ -5513,8 +7087,10 @@ function RailUI:_setupCustom(kind)
 			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(40, 40),
 			BackgroundTransparency = 1, ZIndex = 3, Parent = logo,
 		})
-		stick(h, 12, 4, 11, 24, 45, Theme.Text)
-		stick(h, 24, 4, 24, 20, -45, Theme.Text)
+		Glyph.put(h, "check-large", Theme.Text, function(p, col)
+			stick(p, 12, 4, 11, 24, 45, col)
+			stick(p, 24, 4, 24, 20, -45, col)
+		end, true, true)
 		local key = self.ToggleKey and self.ToggleKey.Name or "the toggle key"
 		text = string.format(T.setupDoneText, key)
 		textY = 90
@@ -5549,8 +7125,15 @@ function RailUI:AddFeature(def)
 		Tags = def.Tags or {}, Description = def.Description, Icon = def.Icon, Internal = def.Internal == true,
 		Type = (def.Type == "toggle" or def.Type == "page") and def.Type or "button",
 		Callback = def.Callback, State = def.Default == true, Elements = {},
+		Short = def.Short, Parent = def.Parent, Window = def.Window, LookupKey = def.LookupKey,
+		Sort = tonumber(def.Sort) or (def.Internal == true and 2e9 or 1e9),
 	}, Feature)
-	if not old then table.insert(self.FeatureOrder, f.Id) end
+	if not old then
+		-- sorted by Sort (same number / none = order of adding): sidebar, tiles, search and popups all follow this list
+		local at = #self.FeatureOrder + 1
+		while at > 1 and (self.Features[self.FeatureOrder[at - 1]].Sort or 1e9) > f.Sort do at -= 1 end
+		table.insert(self.FeatureOrder, at, f.Id)
+	end
 	self.Features[f.Id] = f
 	self._sw["feat:" .. f.Id] = nil
 	if def.Key then self.FeatureKeys[f.Id] = def.Key end
@@ -5608,9 +7191,68 @@ function RailUI:Trigger(id)
 		self:SetFeature(id, not f.State)
 	elseif f.Type == "button" then
 		fireCallback(f.Callback)
+	elseif f.Window then
+		self:_openEntryWindow(f.Window)
 	else
 		self:_open("tab", id)
 	end
+end
+
+--// favorites, last used, renamed ids ---------------------------------------------------------------------
+function RailUI:IsFavorite(id)
+	return table.find(self.Favorites, id) ~= nil
+end
+
+function RailUI:SetFavorite(id, on)
+	local i = table.find(self.Favorites, id)
+	if on and not i then
+		table.insert(self.Favorites, id)
+	elseif not on and i then
+		table.remove(self.Favorites, i)
+	else
+		return
+	end
+	self:_save()
+	self:_refreshPages()
+end
+
+-- remembers what the user opened / switched. the "last used" group is fixed while the main window is open (nothing
+-- moves away under the finger) and follows the next time it opens
+function RailUI:_touchRecent(id)
+	local i = table.find(self.Recent, id)
+	if i == 1 then return end
+	if i then table.remove(self.Recent, i) end
+	table.insert(self.Recent, 1, id)
+	while #self.Recent > 12 do table.remove(self.Recent) end
+	self:_saveSoon()
+end
+
+function RailUI:_snapRecent()
+	self._recentShown = {}
+	for _, id in ipairs(self.Recent) do
+		local f = self.Features[id]
+		if f and not f.Internal and not self:IsFavorite(id) and #self._recentShown < 4 then table.insert(self._recentShown, id) end
+	end
+end
+
+-- the host renamed / moved a feature: pins, favorites and last used of the old id go to the new one
+function RailUI:MigrateId(old, new)
+	if old == new then return end
+	local changed = false
+	for _, list in ipairs({ self.Pinned, self.Favorites, self.Recent }) do
+		local i = table.find(list, old)
+		if i then
+			changed = true
+			if table.find(list, new) then table.remove(list, i) else list[i] = new end
+		end
+	end
+	if changed then self:_saveSoon() end
+end
+
+-- entry that is a window of its own: open / close; a window that was dragged away comes to the front
+function RailUI:_openEntryWindow(id)
+	if not self.CustomWindows[id] then return end
+	self:_openStatusWindow(id)
 end
 
 function RailUI:SetFeatureKey(id, key)
@@ -5861,7 +7503,9 @@ function RailUI:_blurTargets()
 	for _, m in ipairs(self._mons) do
 		if m.Frame and not m.Closing and m.Frame.Visible then
 			table.insert(out, {
-				frame = m.Frame, radius = 22 * (m.Frame.AbsoluteSize.X / math.max(m.W, 1)), alpha = alphaOf(m.Frame),
+				-- full screen: only the content box is there, blur just that
+				frame = m.Full and m.Body or m.Frame, alpha = alphaOf(m.Frame),
+				radius = (m.Full and 14 or 22) * (m.Frame.AbsoluteSize.X / math.max(m.W, 1)),
 			})
 		end
 	end
@@ -5973,8 +7617,58 @@ end
 -- every frame (bound right after the camera): keeps the glass parts on top of the UI rectangles.
 -- BlurInset shrinks every rectangle on all sides: DepthOfField bleeds past the edge of the parts, so parts that
 -- are exactly as big as the UI blur a ring around it. BlurOffX / BlurOffY only shift the whole thing.
+-- every 3 s: graphics level -> "Auto" blur (fps is only for the diagnose report)
+function RailUI:_gfxStep()
+	local frame = time()
+	if frame == self._gfxTick then return end -- called twice per frame (both blur bindings)
+	self._gfxTick = frame
+	local now = os.clock()
+	if not self._gfxFrom then self._gfxFrom, self._gfxFrames = now, 0 end
+	self._gfxFrames += 1
+	local dt = now - self._gfxFrom
+	if dt < 3 then return end
+	local fps = self._gfxFrames / dt
+	self._gfxFrom, self._gfxFrames, self.Fps = now, 0, fps
+	local lvl = graphicsLevel()
+	if lvl and lvl > 0 then
+		self._gfxHigh = lvl >= 8
+	else
+		self._gfxHigh = true -- Automatic: the real level is not readable
+	end
+	if not self.BlurAuto then return end
+	local mode = autoBlurMode(self._gfxHigh, self.HideKeyRows)
+	if mode ~= self.BlurMode then
+		self.BlurMode = mode
+		if mode ~= "region" then self:_blurClear() end
+		self:_applyBlur()
+		if self._popup == "pos" then self:_refreshPos() end
+	end
+	self:_blurInfo()
+end
+
+-- one line below "Blur mode": which blur is used right now and why
+function RailUI:_blurInfo()
+	if not self._blurInfoEl then return end
+	local able, text = not self.HideKeyRows and rendersDof(), nil
+	if not self.BlurAuto then
+		text = (self.BlurMode == "region" and not able) and "This device does not render the blur behind the UI. Pick Auto or Full screen."
+			or "Your own choice. Auto picks the blur that fits your device."
+	elseif self.BlurMode == "region" then
+		text = "Auto uses: Behind the UI."
+	else
+		text = "Auto uses: Full screen. " .. (able and "The blur behind the UI needs graphics level 8 or higher." or "This device does not render the blur behind the UI.")
+	end
+	self._blurInfoEl:SetText(text) -- changes nothing when the text is the same
+end
+
 function RailUI:_blurStep()
 	if self._destroyed then return end
+	self:_gfxStep()
+	local b = self._blur
+	if b and b.Parent ~= workspace.CurrentCamera and workspace.CurrentCamera then
+		-- the camera got replaced while the full screen blur is on: it moves along (or starts again if it went with the old camera)
+		if not pcall(function() b.Parent = workspace.CurrentCamera end) then self._blur = nil self:_applyBlur() end
+	end
 	if self.BlurMode ~= "region" or self.BlurSize <= 0 then
 		if self._dof or next(self._blurRecs) then self:_blurClear() end
 		return
@@ -6080,7 +7774,7 @@ function RailUI:BlurDiag()
 	end
 	local lvl = nil
 	pcall(function() lvl = UserSettings():GetService("UserGameSettings").SavedQualityLevel.Value end)
-	add("graphics quality level:", lvl or "?", "(DepthOfField needs 8+ or Automatic 0)")
+	add("graphics quality level:", lvl or "?", "(DepthOfField needs 8+, 0 = Automatic) | device renders it:", not self.HideKeyRows and rendersDof(), "| auto:", self.BlurAuto, "| high:", self._gfxHigh, "| fps:", math.floor(self.Fps or 0))
 	local parts = 0
 	for _, rec in pairs(self._blurRecs) do parts = parts + #rec.parts end
 	local targets = cam and self:_blurTargets() or {}
@@ -6105,13 +7799,15 @@ end
 
 function RailUI:SetBlurMode(mode)
 	if not BLUR_LABELS[mode] then return end
-	self.BlurMode = mode
+	self.BlurAuto = mode == "auto"
+	self.BlurMode = self.BlurAuto and autoBlurMode(self._gfxHigh, self.HideKeyRows) or mode
 	self._blurTouched = true -- the user chose a mode: it overrides the automatic default from now on
-	if mode ~= "region" then self:_blurClear() end
+	if self.BlurMode ~= "region" then self:_blurClear() end
 	self:_applyBlur() -- screen mode: BlurEffect while the main UI is open; the other modes remove it
 	if self._blurModeEl and self._blurModeEl.Value ~= BLUR_LABELS[mode] then
 		self._blurModeEl:Set(BLUR_LABELS[mode], true)
 	end
+	self:_blurInfo()
 	if self._popup == "pos" then self:_refreshPos() end
 	self:_saveSoon()
 end
@@ -6170,6 +7866,9 @@ function RailUI:_rebuild()
 		self._moveTween = nil
 	end
 	for _, m in ipairs(self._mons) do self:_monKill(m) end
+	if self.Main and self.Main.StatusHost then
+		for _, c in ipairs(self.Main.StatusHost.Conns) do c:Disconnect() end
+	end
 	self.Gui:Destroy()
 	self.Main = nil
 	self._setup = nil
@@ -6274,8 +7973,19 @@ end
 -- (right of it, left if there is no room). if it would cover the bar it moves up or down, whichever side has room.
 -- header: 6-dot grip (drag = move, tap = menu with the same options as the bar), title, X. resize: grip bottom right.
 -- once you drag it, it stays where you dropped it (the menu has "Dock to toggle" to bring it back).
-local MON_HEAD, MON_MIN_W, MON_MIN_H = 40, 180, 120
-local FULL_PAD = 5 -- full screen: distance between the glass frame and the content
+local MON_HEAD, MON_MIN_W, MON_MIN_H = 40, 180, 120 -- smallest size (AddMonitor({ MinSize = ... }) may go below it)
+local MON_LOW = MON_HEAD + 70 -- lower than this: no room for the full screen button above the resize corner, it moves into the header
+local MON_PAD = 8 -- distance between the glass frame and the content (left / right / bottom)
+local MON_SIDES = { "Auto", "Above", "Below", "Left", "Right" } -- "Position at bar"
+local MON_FLIP = MON_HEAD + 6 - MON_PAD -- header at the bottom: the frame moves down by this, the content stays
+local MON_MAGNET = 30 -- released this close to a screen edge: the content goes flush to it
+
+local function monUDim(m, p) return UDim2.fromOffset(p.X, p.Y + (m.Flip and MON_FLIP or 0)) end
+local function monPos(m)
+	local p = m.Frame.Position
+	return Vector2.new(p.X.Offset, p.Y.Offset - (m.Flip and MON_FLIP or 0))
+end
+local MON_OPPOSITE = { Above = "Below", Below = "Above", Left = "Right", Right = "Left" }
 local MON_GAP, MON_EDGE = 10, 6
 local MON_FIT_NAMES = { "Fit", "Fill", "Stretch" }
 local MON_FIT_SCALE = { Fit = Enum.ScaleType.Fit, Fill = Enum.ScaleType.Crop, Stretch = Enum.ScaleType.Stretch }
@@ -6539,15 +8249,10 @@ function Monitor:SetFit(fit)
 end
 
 function Monitor:SetSize(w, h)
-	local base = self.FullPrev -- in full screen the normal size is the one that counts (the box adapts again by itself)
-	local nw = math.max(tonumber(w) or (base and base.w or self.W), MON_MIN_W)
-	local nh = math.max(tonumber(h) or (base and base.h or self.H), MON_MIN_H)
-	if base then
-		self.FullPrev = { w = nw, h = nh }
-	else
-		self.W, self.H = nw, nh
-		if self.Frame then self.Frame.Size = UDim2.fromOffset(self.W, self.H) end
-	end
+	self.W = math.max(tonumber(w) or self.W, self.MinW)
+	self.H = math.max(tonumber(h) or self.H, self.MinH)
+	if self.Frame then self.Frame.Size = UDim2.fromOffset(self.W, self.H) end
+	self.Rail:_monLayout(self)
 	self.Rail:_monStore(self)
 	self.Rail:_saveSoon()
 end
@@ -6558,7 +8263,7 @@ function Monitor:SetMode(mode)
 	self.Mode = mode
 	rail:_monRefreshHandle(self)
 	if self.ModeEl then self.ModeEl:Set(rail:_t()[MODE_KEYS[mode]], true) end
-	if isSnap(mode) and not self.Docked and self.Frame and self.Cur then
+	if isSnap(mode) and not self.Docked and not self.BarLock and self.Frame and self.Cur then
 		local x0, x1, y0, y1 = rail:_monRange(self)
 		local target = snapPoint(mode, self.Cur, x0, x1, y0, y1)
 		rail:_monSetFrac(self, target)
@@ -6572,9 +8277,44 @@ function Monitor:GetMode()
 	return self.Mode
 end
 
+-- lock to bar: always beside / above / below the bar, cannot be dragged away until switched off
+function Monitor:SetBarLock(on)
+	on = on == true
+	if (self.BarLock == true) == on then return end
+	local rail = self.Rail
+	self.BarLock, self.LockSide = on, nil
+	self.Docked, self.BarDocked = false, false
+	if not on and self.Cur then rail:_monSetFrac(self, self.Cur) end -- stays where it is
+	if self.LockEl then self.LockEl:Set(on, true) end
+	rail:_monRefreshHandle(self)
+	rail:_monStore(self)
+	rail:_saveSoon()
+end
+
+-- side of the bar; picking one also switches the lock on
+function Monitor:SetBarSide(side)
+	if not table.find(MON_SIDES, side) or (self.BarSide == side and self.BarLock) then return end
+	self.BarSide, self.LockSide = side, nil
+	if self.SideEl then self.SideEl:Set(side, true) end
+	if self.BarLock then
+		self.Rail:_monStore(self)
+		self.Rail:_saveSoon()
+	else
+		self:SetBarLock(true)
+	end
+end
+
 -- back to the toggle that controls it
+function Monitor:DockBar()
+	self:SetBarLock(false)
+	self.Docked, self.BarDocked = false, true -- follows the bar until it is dragged away
+	self.Rail:_monStore(self)
+	self.Rail:_saveSoon()
+end
+
 function Monitor:Dock()
-	self.Docked = true
+	self:SetBarLock(false)
+	self.Docked, self.BarDocked = true, false
 	self.Rail:_monStore(self)
 	self.Rail:_saveSoon()
 end
@@ -6753,10 +8493,141 @@ function RailUI:_monDockTarget(m)
 	return m.LastDock
 end
 
+-- "Lock to bar": on the chosen side of the bar, or (Auto / side does not fit) where the most space is left.
+-- the content box is what touches the bar (header and frame may overlap it). nil while there is no bar
+function RailUI:_monLockTarget(m)
+	if not self.Bar or self._barHidden then return nil end
+	local sc = self:_screen()
+	local bar = monRect(self.Bar, monGuiOrigin(self.Gui))
+	local il, it = MON_PAD, MON_HEAD + 6 -- frame around the content
+	local w, h = m.W - 2 * MON_PAD, m.H - it - MON_PAD
+	local slack = {
+		Above = bar.y - MON_GAP - MON_EDGE - it - h,
+		Below = sc.Y - MON_EDGE - (bar.y + bar.h + MON_GAP) - h,
+		Left = bar.x - MON_GAP - MON_EDGE - w,
+		Right = sc.X - MON_EDGE - (bar.x + bar.w + MON_GAP) - w,
+	}
+	local best = "Below"
+	for _, k in ipairs({ "Above", "Right", "Left" }) do
+		if slack[k] > slack[best] then best = k end
+	end
+	local side = m.BarSide
+	if side == "Auto" then
+		local last = m.LockSide -- keeps its side unless another one has clearly more room (no flicker)
+		side = (last and slack[last] >= 0 and slack[best] - slack[last] < 60) and last or best
+	elseif slack[side] < 0 then
+		local other = MON_OPPOSITE[side]
+		side = slack[other] >= 0 and other or best
+	end
+	m.LockSide = side
+	local function align(pos, len, own, screen) -- along the bar: same edge as the bar's half of the screen, else centered
+		local c = pos + len / 2
+		if math.abs(c - screen / 2) < screen * 0.08 then return c - own / 2 end
+		return c < screen / 2 and pos or (pos + len - own)
+	end
+	local x, y
+	if side == "Above" or side == "Below" then
+		x = align(bar.x, bar.w, w, sc.X)
+		y = side == "Below" and (bar.y + bar.h + MON_GAP) or (bar.y - MON_GAP - h)
+	else
+		x = side == "Right" and (bar.x + bar.w + MON_GAP) or (bar.x - MON_GAP - w)
+		y = align(bar.y, bar.h, h, sc.Y)
+	end
+	x = math.clamp(x, MON_EDGE, math.max(sc.X - w - MON_EDGE, MON_EDGE))
+	y = math.clamp(y, MON_EDGE + it, math.max(sc.Y - h - MON_EDGE, MON_EDGE + it)) -- header stays reachable
+	m.LastDock = Vector2.new(x - il, y - it)
+	return m.LastDock
+end
+
 --// position helpers (free placement is stored as a fraction of the free travel range, like the bar) -------------
+-- under / over the bar, on the bar's side. nil while there is no bar on screen
+function RailUI:_monBarTarget(m)
+	if not self.Bar or self._barHidden then return nil end
+	local sc = self:_screen()
+	local bar = monRect(self.Bar, monGuiOrigin(self.Gui))
+	local it = MON_HEAD + 6
+	local w, h = m.W - 2 * MON_PAD, m.H - it - MON_PAD
+	local left = (bar.x + bar.w / 2) < sc.X / 2
+	local x = math.clamp(left and bar.x or (bar.x + bar.w - w), MON_EDGE, math.max(sc.X - w - MON_EDGE, MON_EDGE))
+	local y = math.clamp(monClearBar(x, bar.y, w, h, bar, sc.Y), MON_EDGE + it, math.max(sc.Y - h - MON_EDGE, MON_EDGE + it))
+	m.LastDock = Vector2.new(x - MON_PAD, y - it)
+	return m.LastDock
+end
+
+-- what a monitor keeps clear of: the Roblox top bar buttons (left and right of TopbarInset) and the Rail bar
+function RailUI:_monObstacles()
+	local out = {}
+	local sc = self:_screen()
+	local origin = monGuiOrigin(self.Gui)
+	pcall(function()
+		local inset = GuiService:GetGuiInset()
+		local free = GuiService.TopbarInset
+		local ox, oy = origin.X + inset.X, origin.Y + inset.Y -- gui position in screen pixels
+		local bottom = math.max(free.Max.Y, inset.Y) - oy
+		if bottom <= 0 or free.Width <= 0 then return end
+		local l, r = free.Min.X - ox, free.Max.X - ox
+		if l > 0 then table.insert(out, { x = 0, y = 0, w = l, h = bottom }) end
+		if r < sc.X then table.insert(out, { x = r, y = 0, w = sc.X - r, h = bottom }) end
+	end)
+	if self.Bar and not self._barHidden then
+		local bar = monRect(self.Bar, origin)
+		bar.isBar = true
+		table.insert(out, bar)
+	end
+	return out
+end
+
+-- nearest position to p where the content box overlaps nothing (header / frame may); lines up with the bar's edges when close
+function RailUI:_monAvoid(m, p)
+	local obs = self:_monObstacles()
+	if #obs == 0 then return p end
+	local x0, x1, y0, y1 = self:_monRange(m)
+	-- from here on in content coordinates
+	local inset = Vector2.new(MON_PAD, MON_HEAD + 6)
+	local w, h = m.W - 2 * MON_PAD, m.H - inset.Y - MON_PAD
+	x0, x1, y0, y1 = x0 + inset.X, x1 + inset.X, y0 + inset.Y, y1 + inset.Y
+	local frameP = p
+	p = p + inset
+	local xs, ys = { p.X }, { p.Y }
+	local px = p.X
+	for _, o in ipairs(obs) do
+		table.insert(xs, o.x - MON_GAP - w)
+		table.insert(xs, o.x + o.w + MON_GAP)
+		table.insert(ys, o.y - MON_GAP - h)
+		table.insert(ys, o.y + o.h + MON_GAP)
+		if o.isBar then
+			for _, edge in ipairs({ o.x, o.x + o.w - w }) do
+				if math.abs(p.X - edge) <= 14 then px = math.clamp(edge, x0, x1) end
+			end
+		end
+	end
+	table.insert(xs, px)
+	local function free(x, y)
+		for _, o in ipairs(obs) do
+			local g = MON_GAP - 1
+			if x < o.x + o.w + g and x + w > o.x - g and y < o.y + o.h + g and y + h > o.y - g then return false end
+		end
+		return true
+	end
+	if free(px, p.Y) then return Vector2.new(px, p.Y) - inset end
+	local best, dist = p, math.huge
+	for _, x in ipairs(xs) do
+		for _, y in ipairs(ys) do
+			if x >= x0 and x <= x1 and y >= y0 and y <= y1 and free(x, y) then
+				local d = (Vector2.new(x, y) - p).Magnitude
+				if d < dist then best, dist = Vector2.new(x, y), d end
+			end
+		end
+	end
+	if dist == math.huge then return frameP end
+	return best - inset
+end
+
 function RailUI:_monRange(m)
 	local s = self:_screen()
-	return MARGIN, math.max(s.X - m.W - MARGIN, MARGIN), MARGIN, math.max(s.Y - m.H - MARGIN, MARGIN)
+	-- the outer frame stops at the screen edge, so the content always keeps MON_PAD (at the top the header flips below)
+	local y0 = -MON_FLIP
+	return 0, math.max(s.X - m.W, 0), y0, math.max(s.Y - m.H, y0)
 end
 
 function RailUI:_monFreePos(m)
@@ -6772,13 +8643,62 @@ function RailUI:_monSetFrac(m, p)
 	}
 end
 
+-- header above or below the content (the content does not move inside the screen)
+function RailUI:_monLayout(m)
+	local U = m.UI
+	if not U or not m.Frame then return end
+	local f = m.Flip == true
+	local y = f and 1 or 0 -- header relative to the bottom / top of the frame
+	local top = f and -MON_HEAD or 0
+	U.Header.Position = UDim2.new(0, 0, y, top)
+	U.Handle.Position = UDim2.new(0, 8, y, top + (MON_HEAD - 36) / 2)
+	U.Title.Position = UDim2.new(0, 38, y, top)
+	U.Close.Position = UDim2.new(1, -8, y, top + MON_HEAD / 2)
+	U.Line.Position = UDim2.new(0, 12, y, f and (-MON_HEAD - 1) or MON_HEAD)
+	local bodyY = f and MON_PAD or (MON_HEAD + 6)
+	U.Body.Position = UDim2.fromOffset(MON_PAD, bodyY)
+	local low = m.H < MON_LOW and not m.Full
+	U.FS.Position = low and UDim2.new(1, -38, y, top + (MON_HEAD - 28) / 2) or UDim2.new(1, -8, 0, bodyY + math.clamp((m.H - MON_HEAD - 14 - 28) / 2, 0, 4))
+	U.Title.Size = UDim2.new(1, -(38 + (low and 74 or 44)), 0, MON_HEAD)
+	U.Grip.Position = UDim2.new(1, -6, 1, f and (-6 - MON_FLIP) or -6)
+	if U.Glass and m.Full then U.Glass.Position = UDim2.fromOffset(MON_PAD, bodyY) end
+end
+
+-- true when the header overlaps less below the content (screen edge, bar, Roblox buttons, main window, monitors)
+function RailUI:_monWantFlip(m, p)
+	local sc = self:_screen()
+	local obs = self:_monObstacles()
+	local M = self.Main
+	if self._mainOpen and M and M.Rest then
+		table.insert(obs, { x = sc.X / 2 + M.Rest.X.Offset - M.W / 2, y = sc.Y / 2 + M.Rest.Y.Offset - M.H / 2, w = M.W, h = M.H })
+	end
+	for _, o in ipairs(self._mons) do
+		if o ~= m and o.Frame and o.Cur and not o.Gated and not o.Closing then
+			table.insert(obs, { x = o.Cur.X, y = o.Cur.Y + (o.Flip and MON_FLIP or 0), w = o.W, h = o.H })
+		end
+	end
+	local function covered(y)
+		local x, w, hh = p.X, m.W, MON_HEAD + 6
+		local seenW = math.max(math.min(x + w, sc.X) - math.max(x, 0), 0)
+		local seenH = math.max(math.min(y + hh, sc.Y) - math.max(y, 0), 0)
+		local a = w * hh - seenW * seenH -- off screen counts double: the grip must be reachable
+		a *= 2
+		for _, r in ipairs(obs) do
+			a += math.max(math.min(x + w, r.x + r.w) - math.max(x, r.x), 0) * math.max(math.min(y + hh, r.y + r.h) - math.max(y, r.y), 0)
+		end
+		return a
+	end
+	return covered(p.Y + m.H - MON_PAD) + 40 < covered(p.Y)
+end
+
 function RailUI:_monLocked(m)
-	return m.Mode == "lock" or self.WindowsLocked
+	return m.BarLock == true or m.Mode == "lock" or self.WindowsLocked
 end
 
 function RailUI:_monStore(m)
 	self.MonState[m.Id] = {
-		x = m.Frac.x, y = m.Frac.y, w = m.FullPrev and m.FullPrev.w or m.W, h = m.FullPrev and m.FullPrev.h or m.H, mode = m.Mode, docked = m.Docked, fit = m.Fit,
+		x = m.Frac.x, y = m.Frac.y, w = m.W, h = m.H, mode = m.Mode, docked = m.Docked, bar = m.BarDocked, fit = m.Fit,
+		lock = m.BarLock, side = m.BarSide,
 	}
 end
 
@@ -6796,11 +8716,14 @@ function RailUI:_monMoveTo(m, target, dur, force)
 		m.PosTween:Cancel()
 		m.PosTween = nil
 	end
-	local pos = UDim2.fromOffset(target.X, target.Y)
+	local pos = monUDim(m, target)
 	local d = dur
 	if d == nil then d = (fast or self._noIntro) and 0 or 0.3 end
 	if d > 0 then
+		self:_glideStop(f)
 		m.PosTween = tweenEx(f, { Position = pos }, d)
+	elseif dur == nil and fast and not self._noIntro then
+		self:_glideTo(f, pos) -- hangs on something that is being dragged
 	else
 		f.Position = pos
 	end
@@ -6829,13 +8752,13 @@ function RailUI:_mainAdapt()
 	local aw = self:_fwAttached()
 	local awW = aw and (aw.W + 10) or 0
 	local fullW = M.W + (M.Squeeze or 0)
-	local minW = (self.TabView == 3 or M.Narrow) and math.min(gridWidth(2), fullW) or math.min(460, fullW)
+	local minW = (self.TabView == 3 or M.Narrow) and math.min(GRID_MIN, fullW) or math.min(460, fullW)
 	local avail = sc.X - 12
 	-- monitors that dock to the main window (or to its attached feature window)
 	local need = 0
 	for _, m in ipairs(self._mons) do
 		m.NoRoom = false
-		if m.Frame and not m.Closing and m.Key then
+		if m.Frame and not m.Closing and m.Key and not m.BarDocked and not m.BarLock then
 			local _, surf, cont = self:_monAnchor(m)
 			if surf == "main" or (surf == "fw" and aw and cont == aw.Frame) then
 				local n = m.W + MON_GAP
@@ -6869,7 +8792,7 @@ function RailUI:_mainAdapt()
 	M.Squeeze = squeeze
 	M.W = newW
 	M.Rest = UDim2.new(0.5, mainLeft + newW / 2 - sc.X / 2, 0.5, M.Rest.Y.Offset)
-	tweenEx(M.Frame, { Size = UDim2.fromOffset(newW, M.H), Position = M.Rest }, 0.34)
+	self:_mainTween({ Size = UDim2.fromOffset(newW, M.H), Position = M.Rest }, 0.34)
 	if widthChanged then
 		self:_layoutMain()
 		self:_refreshMain()
@@ -6877,7 +8800,7 @@ function RailUI:_mainAdapt()
 	self:_placeAttached(0.34)
 end
 
--- full screen: the content fills the monitor (same size, same spot), the header UI is hidden, only the button stays
+-- full screen: only the header, the glass frame and the resize grip disappear. the content keeps size, spot and fit
 function RailUI:_monSetFull(m, on)
 	local U = m.UI
 	if not m.Frame or not U or m.Closing or (m.Full == true) == on then return end
@@ -6888,45 +8811,22 @@ function RailUI:_monSetFull(m, on)
 	end
 	m.Resize = nil
 	m.Full = on
-	if on then
-		m.FullPrev = { w = m.W, h = m.H }
-	elseif m.FullPrev then
-		m.W, m.H = m.FullPrev.w, m.FullPrev.h
-		m.FullPrev = nil
-		tweenEx(m.Frame, { Size = UDim2.fromOffset(m.W, m.H) }, 0.25)
-	end
 	for _, k in ipairs({ "Header", "Handle", "Title", "Close", "Line", "Grip" }) do
 		if U[k] then U[k].Visible = not on end
 	end
-	U.Body.Position = on and UDim2.fromOffset(FULL_PAD, FULL_PAD) or UDim2.fromOffset(8, MON_HEAD + 6)
-	U.Body.Size = on and UDim2.new(1, -2 * FULL_PAD, 1, -2 * FULL_PAD) or UDim2.new(1, -16, 1, -(MON_HEAD + 14))
-	U.Body.BackgroundTransparency = on and 1 or Theme.InsetTransparency
-	local bst = U.Body:FindFirstChildOfClass("UIStroke")
-	if bst then bst.Enabled = not on end
-	if m.Img then m.Img.ScaleType = on and Enum.ScaleType.Crop or MON_FIT_SCALE[m.Fit] end -- no bars, even without a known size
-	U.FS.Position = on and UDim2.new(1, -(FULL_PAD + 10), 0, FULL_PAD + 10) or UDim2.new(1, -8, 0, MON_HEAD + 10)
-	for _, c in ipairs(U.FSIcon:GetChildren()) do c:Destroy() end
-	if on then Icons.FullscreenExit(U.FSIcon, Theme.Text) else Icons.Fullscreen(U.FSIcon, Theme.Text) end
-	if on then self:_monFullFit(m) end
-end
-
--- full screen: the box takes the aspect ratio of the shown image (bigger side stays, the other shrinks)
-function RailUI:_monFullFit(m)
-	local base, sz = m.FullPrev, m.ImgSize
-	if not (m.Full and base and m.Frame) then return end
-	local w, h = base.w, base.h
-	if sz and sz.X > 0 and sz.Y > 0 and m.Img and m.Img.Visible and m.Content then
-		local ar = sz.X / sz.Y
-		local bw, bh = w - 2 * FULL_PAD, h - 2 * FULL_PAD -- the body has FULL_PAD on every side in full screen
-		if bw / bh > ar then
-			w = math.max(math.floor(bh * ar + 0.5) + 2 * FULL_PAD, MON_MIN_W)
-		else
-			h = math.max(math.floor(bw / ar + 0.5) + 2 * FULL_PAD, MON_MIN_H)
+	-- full screen: the glass moves onto the content box, so it keeps tint, transparency and rim
+	if U.Glass then
+		U.Glass.Position = on and UDim2.fromOffset(MON_PAD, m.Flip and MON_PAD or (MON_HEAD + 6)) or UDim2.new()
+		U.Glass.Size = on and UDim2.new(1, -2 * MON_PAD, 1, -(MON_HEAD + 6 + MON_PAD)) or UDim2.fromScale(1, 1)
+		for _, c in ipairs(U.Glass:GetDescendants()) do
+			if c:IsA("UICorner") then c.CornerRadius = UDim.new(0, on and 14 or 22) end
 		end
 	end
-	if math.abs(w - m.W) < 0.5 and math.abs(h - m.H) < 0.5 then return end
-	m.W, m.H = w, h
-	tweenEx(m.Frame, { Size = UDim2.fromOffset(w, h) }, 0.25)
+	local edge = U.Body:FindFirstChildOfClass("UIStroke")
+	if edge then edge.Enabled = not on end -- the glass has its own rim
+	self:_monLayout(m) -- a low monitor: the button is in the header, now the header is gone
+	for _, c in ipairs(U.FSIcon:GetChildren()) do c:Destroy() end
+	if on then Icons.FullscreenExit(U.FSIcon, Theme.Text) else Icons.Fullscreen(U.FSIcon, Theme.Text) end
 end
 
 -- Escape: leaves the full screen of a monitor. true when there was one
@@ -6942,6 +8842,7 @@ end
 
 -- is the toggle of this monitor on screen in the main window (list view: the open page, features-only: tile / feature window)?
 function RailUI:_monInMain(m)
+	if m.BarDocked or m.BarLock then return false end
 	if not self._mainOpen or not m.Key then return false end
 	local a, surf = self:_monAnchor(m)
 	return a ~= nil and (surf == "main" or surf == "fw")
@@ -6953,7 +8854,7 @@ function RailUI:_monNearMain(m)
 	if not M or not m.Frame then return false end
 	local sc = self:_screen()
 	local pad = m.NearGated and 72 or 60
-	local cur = m.Cur or Vector2.new(m.Frame.Position.X.Offset, m.Frame.Position.Y.Offset)
+	local cur = m.Cur or monPos(m)
 	local rects = {
 		{ x = sc.X / 2 + M.Rest.X.Offset - M.W / 2, y = sc.Y / 2 + M.Rest.Y.Offset - M.H / 2, w = M.W, h = M.H },
 	}
@@ -6975,6 +8876,7 @@ end
 -- main open: a monitor beside its toggle is shown; any other monitor is hidden while it is close to / over the main window
 function RailUI:_monGate(m)
 	if m.NoRoom then return true end
+	if m.Def.KeepVisible then return false end -- never hidden next to / over the main window
 	if not self._mainOpen then
 		m.NearGated = false
 		return false
@@ -7008,7 +8910,6 @@ function RailUI:_monTick()
 	self:_mainAdapt()
 	for _, m in ipairs(self._mons) do
 		if m.Frame and not m.Closing then
-			if m.Full then self:_monFullFit(m) end -- new image / reload: adapt again
 			local gate = self:_monGate(m)
 			local was = m.Gated == true
 			self:_monSetGated(m, gate)
@@ -7016,10 +8917,29 @@ function RailUI:_monTick()
 				-- main open + its toggle on screen there: beside the toggle (also a free placed monitor);
 				-- otherwise where it belongs: its dock, or its free spot
 				local target
-				if m.Docked or self:_monInMain(m) then target = self:_monDockTarget(m) end
+				if m.BarLock then
+					target = self:_monLockTarget(m) or m.LastDock
+				elseif m.BarDocked then
+					target = self:_monBarTarget(m) or m.LastDock
+				elseif m.Docked or self:_monInMain(m) then
+					target = self:_monDockTarget(m)
+				end
 				if not target and not m.Docked then target = self:_monFreePos(m) end
 				if target then
+					if not m.BarLock then target = self:_monAvoid(m, target) end
 					if was then self:_monMoveTo(m, target, 0, true) else self:_monMoveTo(m, target) end -- back from hidden: no glide
+				end
+			end
+			if not gate and not m.Drag and not m.Resize and not m.Full and m.Cur then
+				local flip = self:_monWantFlip(m, m.Cur)
+				if flip ~= (m.Flip == true) then
+					if m.PosTween then
+						m.PosTween:Cancel()
+						m.PosTween = nil
+					end
+					m.Flip = flip
+					self:_monLayout(m)
+					m.Frame.Position = monUDim(m, m.Cur)
 				end
 			end
 			if m.MenuOpen then self:_monPlaceMenu(m) end
@@ -7034,7 +8954,7 @@ function RailUI:_monShowGhost(m, target)
 	m.GhostToken = (m.GhostToken or 0) + 1
 	m.GhostTarget = target
 	g.Size = UDim2.fromOffset(m.W, m.H)
-	g.Position = UDim2.fromOffset(target.X, target.Y)
+	g.Position = monUDim(m, target)
 	g.Visible = true
 	tween(g, { BackgroundTransparency = 0.86 }, 0.18)
 	tween(g:FindFirstChildOfClass("UIStroke"), { Transparency = 0.35 }, 0.18)
@@ -7045,7 +8965,7 @@ function RailUI:_monUpdateGhost(m, target)
 	if not g or m.GhostTarget == target then return end
 	m.GhostTarget = target
 	TweenService:Create(g, TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-		{ Position = UDim2.fromOffset(target.X, target.Y) }):Play()
+		{ Position = monUDim(m, target) }):Play()
 end
 
 function RailUI:_monHideGhost(m)
@@ -7067,11 +8987,11 @@ function RailUI:_monDragStart(m)
 		m.PosTween = nil
 	end
 	if self._monMenu == m then self:_monMenuClose() end
-	local p = Vector2.new(m.Frame.Position.X.Offset, m.Frame.Position.Y.Offset)
+	local p = monPos(m)
 	m.Cur = p
 	if isSnap(m.Mode) then
 		local x0, x1, y0, y1 = self:_monRange(m)
-		self:_monShowGhost(m, snapPoint(m.Mode, p, x0, x1, y0, y1))
+		self:_monShowGhost(m, self:_monAvoid(m, snapPoint(m.Mode, p, x0, x1, y0, y1)))
 	end
 end
 
@@ -7083,7 +9003,14 @@ function RailUI:_monDragEnd(m)
 		target = snapPoint(m.Mode, m.Cur, x0, x1, y0, y1)
 		self:_monHideGhost(m)
 	end
-	m.Docked = false -- dropped by hand: stays there until "Dock to toggle"
+	if not snap then
+		local x, y = target.X, target.Y
+		if x - x0 < MON_MAGNET then x = x0 elseif x1 - x < MON_MAGNET then x = x1 end
+		if y - y0 < MON_MAGNET + 16 then y = y0 elseif y1 - y < MON_MAGNET then y = y1 end -- top: the finger holds the header
+		target = Vector2.new(x, y)
+	end
+	target = self:_monAvoid(m, target)
+	m.Docked, m.BarDocked = false, false -- dropped by hand: stays there until "Dock to toggle" / "Dock to bar"
 	self:_monSetFrac(m, target)
 	self:_monStore(m)
 	self:_saveSoon()
@@ -7157,12 +9084,12 @@ function RailUI:_monBuild(m, instant)
 	instant = instant or self._noIntro
 	local frame = create("CanvasGroup", {
 		Name = "Monitor", Size = UDim2.fromOffset(m.W, m.H), BackgroundTransparency = 1,
-		GroupTransparency = instant and 0 or 1, ZIndex = 5, Parent = self.Gui,
+		GroupTransparency = instant and 0 or 1, ZIndex = m.Def.KeepVisible and 8 or 5, Parent = self.Gui,
 	})
 	m.Frame = frame
 	m.Closing = false
 	m.Gated, m.NoRoom, m.Full, m.NearGated = false, false, false, false
-	glassLayer(frame, 22, { transparency = Theme.GlassTransparency - 0.17 })
+	local glass = glassLayer(frame, 22) -- same look as the bar
 	m.Scale = create("UIScale", { Scale = instant and 1 or 0.92, Parent = frame })
 
 	-- header: grip (6 dots) | title | X. dragging the title area moves it too
@@ -7202,7 +9129,7 @@ function RailUI:_monBuild(m, instant)
 	-- body
 	local body = create("Frame", {
 		Name = "Body", Position = UDim2.fromOffset(8, MON_HEAD + 6), Size = UDim2.new(1, -16, 1, -(MON_HEAD + 14)),
-		BackgroundColor3 = Theme.Inset, BackgroundTransparency = Theme.InsetTransparency, BorderSizePixel = 0,
+		BackgroundTransparency = 1, BorderSizePixel = 0,
 		ClipsDescendants = true, ZIndex = 2, Parent = frame,
 	}, { corner(14), stroke(0.93) })
 	m.Body = body
@@ -7232,27 +9159,28 @@ function RailUI:_monBuild(m, instant)
 			m.PosTween:Cancel()
 			m.PosTween = nil
 		end
+		self:_glideStop(frame)
+		m.Cur = monPos(m)
 		local p = frame.Position
-		m.Cur = Vector2.new(p.X.Offset, p.Y.Offset)
 		m.Resize = {
 			input = input, start = Vector2.new(input.Position.X, input.Position.Y), w = m.W, h = m.H,
 			px = p.X.Offset, py = p.Y.Offset,
 		}
 	end)
 
-	-- full screen button: right below the X (in full screen: top right corner of the screen)
+	-- full screen button: right below the X (stays there in full screen)
 	local fsBtn = create("TextButton", {
 		Name = "Fullscreen", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, MON_HEAD + 10),
-		Size = UDim2.fromOffset(28, 28), AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.new(0, 0, 0),
-		BackgroundTransparency = 0.55, BorderSizePixel = 0, ZIndex = 7, Parent = frame,
+		Size = UDim2.fromOffset(28, 28), AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0.88, BorderSizePixel = 0, ZIndex = 7, Parent = frame,
 	}, { corner(UDim.new(1, 0)), stroke(0.85) })
 	local fsHolder = iconHolder(fsBtn)
 	Icons.Fullscreen(fsHolder, Theme.Text)
-	interactive(fsBtn, 0.55, 0.35, 0.92)
+	interactive(fsBtn, 0.88, 0.78, 0.92)
 	fsBtn.Activated:Connect(function() self:_monSetFull(m, not m.Full) end)
 	m.UI = {
 		Header = header, Handle = handle, Title = m.Title, Close = closeBtn, Line = line, Grip = grip, Body = body,
-		FS = fsBtn, FSIcon = fsHolder,
+		FS = fsBtn, FSIcon = fsHolder, Glass = glass,
 	}
 
 	-- snap preview, click-away layer and menu live outside the CanvasGroup
@@ -7280,10 +9208,10 @@ function RailUI:_monBuild(m, instant)
 	-- drag: grip (tap = menu) or the title area
 	local function beginDrag(input, withMenu)
 		if not isPress(input) or m.Drag or m.Resize or self._dialog then return end
-		local p = frame.Position
+		local p = monPos(m)
 		m.Drag = {
 			input = input, start = Vector2.new(input.Position.X, input.Position.Y),
-			origin = Vector2.new(p.X.Offset, p.Y.Offset), moved = false, menu = withMenu,
+			origin = p, moved = false, menu = withMenu,
 		}
 	end
 	handle.InputBegan:Connect(function(input) beginDrag(input, true) end)
@@ -7301,9 +9229,10 @@ function RailUI:_monBuild(m, instant)
 			end
 			local x0, x1, y0, y1 = self:_monRange(m)
 			local p = Vector2.new(math.clamp(d.origin.X + delta.X, x0, x1), math.clamp(d.origin.Y + delta.Y, y0, y1))
+			p = self:_monAvoid(m, p) -- slides around the Roblox buttons and the bar
 			m.Cur = p
-			frame.Position = UDim2.fromOffset(p.X, p.Y)
-			if isSnap(m.Mode) then self:_monUpdateGhost(m, snapPoint(m.Mode, p, x0, x1, y0, y1)) end
+			self:_glideTo(frame, monUDim(m, p))
+			if isSnap(m.Mode) then self:_monUpdateGhost(m, self:_monAvoid(m, snapPoint(m.Mode, p, x0, x1, y0, y1))) end
 			return
 		end
 		local rs = m.Resize
@@ -7311,10 +9240,12 @@ function RailUI:_monBuild(m, instant)
 			if input ~= rs.input and input.UserInputType ~= Enum.UserInputType.MouseMovement then return end
 			local dv = Vector2.new(input.Position.X, input.Position.Y) - rs.start
 			local sc = self:_screen()
-			local nw = math.floor(math.clamp(rs.w + dv.X, MON_MIN_W, math.max(sc.X - rs.px - MON_EDGE, MON_MIN_W)))
-			local nh = math.floor(math.clamp(rs.h + dv.Y, MON_MIN_H, math.max(sc.Y - rs.py - MON_EDGE, MON_MIN_H)))
+			local nw = math.floor(math.clamp(rs.w + dv.X, m.MinW, math.max(m.BarLock and (sc.X - 2 * MON_EDGE) or (sc.X - rs.px - MON_EDGE), m.MinW)))
+			local nh = math.floor(math.clamp(rs.h + dv.Y, m.MinH, math.max(m.BarLock and (sc.Y - 2 * MON_EDGE) or (sc.Y - rs.py - MON_EDGE), m.MinH)))
+			local low = m.H < MON_LOW
 			m.W, m.H = nw, nh
 			frame.Size = UDim2.fromOffset(nw, nh)
+			if low ~= (nh < MON_LOW) then self:_monLayout(m) end
 		end
 	end))
 	table.insert(m.Conns, UserInputService.InputEnded:Connect(function(input)
@@ -7356,10 +9287,14 @@ function RailUI:_monBuild(m, instant)
 	end
 
 	-- first placement is instant (the toggle surface may still re-render, the tick corrects it)
-	local target = (m.Docked and self:_monDockTarget(m)) or self:_monFreePos(m)
+	local target = (m.BarLock and self:_monLockTarget(m)) or (m.BarDocked and self:_monBarTarget(m))
+		or (m.Docked and self:_monDockTarget(m)) or self:_monFreePos(m)
+	if not m.BarLock then target = self:_monAvoid(m, target) end
 	m.Cur = Vector2.new(math.floor(target.X + 0.5), math.floor(target.Y + 0.5))
 	m.LastMove = os.clock()
-	frame.Position = UDim2.fromOffset(m.Cur.X, m.Cur.Y)
+	m.Flip = self:_monWantFlip(m, m.Cur)
+	self:_monLayout(m)
+	frame.Position = monUDim(m, m.Cur)
 	if not instant then
 		tweenEx(frame, { GroupTransparency = 0 }, 0.22)
 		tweenEx(m.Scale, { Scale = 1 }, 0.4, Enum.EasingStyle.Back)
@@ -7379,16 +9314,13 @@ function RailUI:_monKill(m)
 		m.PosTween:Cancel()
 		m.PosTween = nil
 	end
+	if m.Def.Release and m.Body then pcall(m.Def.Release, m.Body, m) end -- content that lives on (moved out before the frame is destroyed)
 	for _, k in ipairs({ "Frame", "Ghost", "Backdrop" }) do
 		if m[k] then pcall(function() m[k]:Destroy() end) end
 		m[k] = nil
 	end
 	if m.Menu then pcall(function() m.Menu.Frame:Destroy() end) end
 	m.Menu, m.Body, m.Img, m.Status, m.Title, m.HandleIcon, m.Scale = nil, nil, nil, nil, nil, nil, nil
-	if m.FullPrev then
-		m.W, m.H = m.FullPrev.w, m.FullPrev.h
-		m.FullPrev = nil
-	end
 	m.Drag, m.Resize, m.Closing = nil, nil, false
 end
 
@@ -7467,12 +9399,15 @@ end
         Image = "https://raw.githubusercontent.com/user/repo/refs/heads/main/map.png",   -- PNG / JPG link, rbxassetid or number
         Build = function(body, mon) end,  -- custom content: draw into `body` (use mon:Connect(signal, fn) for loops)
         Size = Vector2.new(340, 220),     -- start size (the user can resize, it is saved)
+        MinSize = Vector2.new(180, 120),  -- how small the user can make it (at least 132 x 84)
         Fit = "Fit",                      -- "Fit" | "Fill" | "Stretch" (also in the monitor's menu)
         Visible = false,                  -- manual monitors (no Feature / Toggle): start open
         OnShow = function(mon) end, OnHide = function(mon) end,
+        Release = function(body, mon) end, -- right before `body` is destroyed (closed, theme change): take out what you want to keep
     })
     mon:Show() mon:Hide() mon:Toggle() mon:IsVisible() mon:SetImage(url) mon:Reload() mon:SetTitle("...")
     mon:SetSize(w, h) mon:SetMode("snap" | "corner" | "free" | "lock") mon:Dock() mon:GetBody()
+    mon:SetBarLock(true) mon:SetBarSide("Auto" | "Above" | "Below" | "Left" | "Right")
     rail:GetMonitor(id)  rail:RemoveMonitor(id)
 ]]
 function RailUI:AddMonitor(def)
@@ -7481,13 +9416,17 @@ function RailUI:AddMonitor(def)
 	if self:GetMonitor(id) then self:RemoveMonitor(id) end
 	local st = type(self.MonState[id]) == "table" and self.MonState[id] or {}
 	local size = typeof(def.Size) == "Vector2" and def.Size or Vector2.new(340, 220)
+	local least = typeof(def.MinSize) == "Vector2" and def.MinSize or Vector2.new(MON_MIN_W, MON_MIN_H)
+	local minW, minH = math.max(least.X, 132), math.max(least.Y, 84) -- header with grip, icon and two buttons, one line of content
 	local m = setmetatable({
 		Rail = self, Id = id, Name = tostring(def.Name or id), Def = def, Conns = {},
 		ImageSrc = def.Image,
-		W = math.max(tonumber(st.w) or size.X, MON_MIN_W), H = math.max(tonumber(st.h) or size.Y, MON_MIN_H),
+		MinW = minW, MinH = minH, W = math.max(tonumber(st.w) or size.X, minW), H = math.max(tonumber(st.h) or size.Y, minH),
 		Mode = MODE_KEYS[st.mode] and st.mode or "snap",
-		Docked = st.docked ~= false,
-		Frac = { x = math.clamp(tonumber(st.x) or 0.5, 0, 1), y = math.clamp(tonumber(st.y) or 0.5, 0, 1) },
+		Docked = st.docked ~= false and (st.docked == true or def.Docked ~= false),
+		BarDocked = st.bar == true,
+		BarLock = st.lock == true, BarSide = table.find(MON_SIDES, st.side) and st.side or "Auto",
+		Frac = { x = math.clamp(tonumber(st.x) or (def.Pos and def.Pos.X) or 0.5, 0, 1), y = math.clamp(tonumber(st.y) or (def.Pos and def.Pos.Y) or 0.5, 0, 1) },
 		Fit = MON_FIT_SCALE[st.fit] and st.fit or (MON_FIT_SCALE[def.Fit] and def.Fit or "Fit"),
 		WantShown = false, Token = 0, LoadToken = 0,
 	}, Monitor)
@@ -7520,6 +9459,14 @@ function RailUI:AddMonitor(def)
 			end
 		end,
 	})
+	m.LockEl = feat:AddToggle({ Name = "Lock to bar", Default = m.BarLock, Callback = function(v) m:SetBarLock(v) end })
+	m.SideEl = feat:AddDropdown({
+		Name = "Position at bar", Options = MON_SIDES, Default = m.BarSide,
+		Callback = function(v)
+			if v then m:SetBarSide(v) end
+		end,
+	})
+	feat:AddButton({ Name = "Dock to bar", ButtonText = "DOCK", Callback = function() m:DockBar() end })
 	if m.Binding then
 		feat:AddButton({ Name = "Dock to toggle", ButtonText = "DOCK", Callback = function() m:Dock() end })
 	end
