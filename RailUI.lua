@@ -305,7 +305,7 @@ end
 --// theme ------------------------------------------------------------------
 local Theme = {
 	Glass = Color3.fromRGB(22, 26, 40),
-	GlassTransparency = 0.1,
+	GlassTransparency = 0.25,
 	Item = Color3.new(1, 1, 1), -- white tint on glass
 	ItemTransparency = 0.93,
 	ItemHover = 0.86,
@@ -313,7 +313,7 @@ local Theme = {
 	InsetTransparency = 0.55,
 	Text = Color3.fromRGB(244, 245, 249),
 	SubText = Color3.fromRGB(165, 169, 184),
-	Accent = Color3.fromRGB(17, 17, 17),
+	Accent = Color3.fromRGB(96, 152, 255),
 	Danger = Color3.fromRGB(226, 80, 80),
 	Font = Enum.Font.GothamMedium,
 	FontBold = Enum.Font.GothamBold,
