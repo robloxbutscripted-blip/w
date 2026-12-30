@@ -532,12 +532,12 @@ end
 
 --// theme ------------------------------------------------------------------
 local Theme = {
-	Glass = Color3.fromRGB(0, 0, 0),
+	Glass = Color3.fromRGB(1, 1, 1),
 	GlassTransparency = 0.25,
 	Item = Color3.new(1, 1, 1), -- white tint on glass
 	ItemTransparency = 0.93,
 	ItemHover = 0.86,
-	Inset = Color3.new(0, 0, 0),
+	Inset = Color3.new(1, 1, 1),
 	InsetTransparency = 0.55,
 	Text = Color3.fromRGB(244, 245, 249),
 	SubText = Color3.fromRGB(165, 169, 184),
