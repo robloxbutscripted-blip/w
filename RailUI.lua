@@ -1,13 +1,5 @@
 --[[
-    RailUI v0.30.2 - liquid glass bar + main window for Universal Rail Hub (executor build)
-
-    v0.30.2: blur behind the UI fits better
-      - DepthOfField smears a plate edge further to the sides than up / down: "Blur inset" (9 px, top / bottom) and "Blur inset sides" (+4 px at full
-        strength, left / right) are measured so that the soft edge ends at the border of the UI. saved insets of older versions are replaced once
-      - "Blur inset over sky" (default 0): more inset on a side with open sky behind it (3 rays per side, nothing hit within 3000 studs)
-      - "No sun glare" (default off): a panel the sun sits behind is left out of the blur for that moment (the blurred sun turns into a white glare)
-      - rounded corners of the blur: 9 slices instead of 5
-      - monitors: Grid and the arrangement "Below bar" are on by default. picking no arrangement is saved as "none"
+    RailUI v0.30.1 - liquid glass bar + main window for Universal Rail Hub (executor build)
 
     v0.30.1: whatever darkens the screen (tutorial, assistant, question) now does it up to the real edges, beside the camera notch as well
 
@@ -442,7 +434,7 @@ local GuiService = cloneref(game:GetService("GuiService"))
 
 local RailUI = {}
 RailUI.__index = RailUI
-RailUI.Version = "0.30.2"
+RailUI.Version = "0.30.1"
 RailUI.Tour = true -- 0.30.0: rail:StartTour(), rail:ShowTour(def), rail:KeepScroll(scroll, key)
 RailUI.MonitorGrid = true -- 0.28.0: rail:SetMonitorGrid(on)
 RailUI.MonitorGap = true -- 0.29.0: rail:SetMonitorGap(px), rail:SetMonitorInside(on)
@@ -501,12 +493,7 @@ local BLUR_LABELS = {
 	off = "Off",
 }
 local BLUR_DEFAULT_SIZE = 16 -- blur strength on a fresh install (0-24)
--- 0.30.2 measured with the red plates at strength 24: DepthOfField smears a plate edge ~14 px up / down and ~20 px
--- to the sides (screen px, ~1.5 per UI px). insets = half of that, so the soft edge ends at the border of the UI
-local BLUR_DEFAULT_INSET = 9 -- px, see RailUI.BlurInset (was 4)
-local BLUR_DEFAULT_INSET_X = 4 -- px at full strength on top of BlurInset for left + right, see RailUI.BlurInsetX
-local BLUR_DEFAULT_INSET_FAR = 0 -- px at full strength over open sky, see RailUI.BlurInsetFar (off: rarely needed)
-local BLUR_INSET_VER = 3 -- saved insets of an older version are replaced by the new defaults once
+local BLUR_DEFAULT_INSET = 4 -- px, see RailUI.BlurInset
 
 local function getEnv()
 	local ok, env = pcall(function() return getgenv and getgenv() end)
@@ -545,9 +532,9 @@ end
 
 --// theme ------------------------------------------------------------------
 local Theme = {
-	Glass = Color3.fromRGB(0, 0, 0),
-	GlassTransparency = 0.30,
-	Item = Color3.new(0, 0, 0), -- white tint on glass
+	Glass = Color3.fromRGB(22, 26, 40),
+	GlassTransparency = 0.45,
+	Item = Color3.new(1, 1, 1), -- white tint on glass
 	ItemTransparency = 0.93,
 	ItemHover = 0.86,
 	Inset = Color3.new(0, 0, 0),
@@ -1770,8 +1757,8 @@ function RailUI.new(opts)
 	self._fws = {} -- feature windows (features-only view), back to front
 	self.CustomWindows = {} -- id -> definition (AddWindow)
 	self._mons = {} -- monitor windows (AddMonitor); the objects survive a rebuild
-	self.MonLayout = "below" -- the arrangement of all monitors (id from RailUI.MonitorLayouts), nil = each on its own. saved. default: below the bar
-	self.MonGrid = true -- the contents of all monitors lie on a grid (SetMonitorGrid), saved. default: on
+	self.MonLayout = nil -- the arrangement of all monitors (id from RailUI.MonitorLayouts), nil = each on its own. saved
+	self.MonGrid = false -- the contents of all monitors lie on a grid (SetMonitorGrid), saved
 	self.MonGap = 10 -- px between them (SetMonitorGap), saved
 	self.MonInside = true -- their header lies in the window (SetMonitorInside), saved
 	self.MonOrder = {} -- ids in the order in which an arrangement fills its places, saved
@@ -1816,14 +1803,6 @@ function RailUI.new(opts)
 	self._blurRecs = {} -- frame -> glass parts that blur the area behind it
 	self.BlurOffX, self.BlurOffY = 0, 0 -- fine adjustment of the region blur (px)
 	self.BlurInset = BLUR_DEFAULT_INSET -- px the blur parts are smaller than the UI on every side (DepthOfField bleeds)
-	-- 0.30.2: DepthOfField bleeds much further to the sides than up / down (measured: ~0 px vertical, ~7 px horizontal at
-	-- strength 24), so left + right get this much more inset, scaled with the blur strength
-	self.BlurInsetX = BLUR_DEFAULT_INSET_X
-	-- 0.30.2: the in-focus range of DepthOfField ends at ~101 studs (FocusDistance + InFocusRadius are at their max).
-	-- sky and far scenery lie behind it and the near blur bleeds much further over them, so a side of a panel that
-	-- has far background right next to it gets this much more inset (measured per side with rays, see _blurFarSides)
-	self.BlurInsetFar = BLUR_DEFAULT_INSET_FAR
-	self.BlurSunGuard = false -- 0.30.2: no blur behind the sun (see sunOnScreen), saved. off unless switched on
 	self.BlurAlign = true -- add the measured GUI inset to the 3D side (see _viewportShift)
 	self.BlurDebug = false -- show the blur parts as red plates
 	self._toasts = {}
@@ -1969,12 +1948,7 @@ function RailUI:_load()
 			if type(data.blurOffY) == "number" then self.BlurOffY = math.clamp(data.blurOffY, -200, 200) end
 		end
 		if type(data.blurAlign) == "boolean" then self.BlurAlign = data.blurAlign end
-		if type(data.blurSunGuard) == "boolean" then self.BlurSunGuard = data.blurSunGuard end
-		if data.blurInsetVer == BLUR_INSET_VER then
-			if type(data.blurInset) == "number" then self.BlurInset = math.clamp(data.blurInset, 0, 24) end
-			if type(data.blurInsetX) == "number" then self.BlurInsetX = math.clamp(data.blurInsetX, 0, 32) end
-			if type(data.blurInsetFar) == "number" then self.BlurInsetFar = math.clamp(data.blurInsetFar, 0, 40) end
-		end
+		if type(data.blurInset) == "number" then self.BlurInset = math.clamp(data.blurInset, 0, 24) end
 		if type(data.theme) == "table" then
 			local function col(t)
 				if type(t) == "table" and type(t.r) == "number" and type(t.g) == "number" and type(t.b) == "number" then
@@ -1991,9 +1965,8 @@ function RailUI:_load()
 		if type(data.mainNarrowW) == "number" and data.mainNarrowW > 0 then self.MainNarrowW = data.mainNarrowW end
 		if type(data.mainMonW) == "number" and data.mainMonW > 0 then self.MonTabW = data.mainMonW end
 		if type(data.monitors) == "table" then self.MonState = data.monitors end
-		-- "none" = the user picked no arrangement on purpose (nil would vanish from the JSON and bring the default back)
-		if data.monLayout == "none" then self.MonLayout = nil elseif type(data.monLayout) == "string" and RailUI._layById[data.monLayout] then self.MonLayout = data.monLayout end
-		if data.monGrid ~= nil then self.MonGrid = data.monGrid == true end
+		if type(data.monLayout) == "string" and RailUI._layById[data.monLayout] then self.MonLayout = data.monLayout end
+		self.MonGrid = data.monGrid == true
 		if type(data.monGap) == "number" then self.MonGap = math.clamp(math.floor(data.monGap + 0.5), 0, 24) end
 		self.MonInside = data.monInside ~= false
 		if not self.MonGrid then -- fields without a grid: an older version was here in between and does not know them
@@ -2036,9 +2009,9 @@ function RailUI:_save()
 			morph = self.MorphOn, morphSpeed = self.MorphSpeed, tileLayout = self.TileLayout, tileSize = self.TileSize, tileCenter = self.TileCenter,
 			hideRoblox = self._hideChoice, fwHeight = self.FWHeight or 0,
 			tabView = self.TabView, collapsedCats = self.CatCollapsed, blur = self.BlurSize, blurMode = self.BlurMode, blurTouched = self._blurTouched,
-			blurOffX = self.BlurOffX, blurOffY = self.BlurOffY, blurInset = self.BlurInset, blurInsetX = self.BlurInsetX, blurInsetFar = self.BlurInsetFar, blurInsetVer = BLUR_INSET_VER, blurAlign = self.BlurAlign, blurSunGuard = self.BlurSunGuard,
+			blurOffX = self.BlurOffX, blurOffY = self.BlurOffY, blurInset = self.BlurInset, blurAlign = self.BlurAlign,
 			blurAlignVer = 2, setupDone = self.SetupDone, tours = self.Tours, monitors = self.MonState,
-			monLayout = self.MonLayout or "none", monGrid = self.MonGrid, monGap = self.MonGap, monInside = self.MonInside, monOrder = self.MonOrder, monSets = self.MonSets, monBase = self.MonBase, monKnown = self.MonKnown, monStatus = self.MonStatus,
+			monLayout = self.MonLayout, monGrid = self.MonGrid, monGap = self.MonGap, monInside = self.MonInside, monOrder = self.MonOrder, monSets = self.MonSets, monBase = self.MonBase, monKnown = self.MonKnown, monStatus = self.MonStatus,
 			favorites = self.Favorites, recent = self.Recent,
 			statusPanel = self.StatusOn, customW = self.CustomW,
 			theme = {
@@ -7776,27 +7749,6 @@ function RailUI:_makeSettings()
 			self:_saveSoon()
 		end,
 	})
-	win:AddSlider({
-		Name = "Blur inset over sky", Min = 0, Max = 40, Step = 1, Reset = BLUR_DEFAULT_INSET_FAR, Default = self.BlurInsetFar, Suffix = " px",
-		Callback = function(v)
-			self.BlurInsetFar = v
-			self:_saveSoon()
-		end,
-	})
-	win:AddSlider({
-		Name = "Blur inset sides", Min = 0, Max = 32, Step = 1, Reset = BLUR_DEFAULT_INSET_X, Default = self.BlurInsetX, Suffix = " px",
-		Callback = function(v)
-			self.BlurInsetX = v
-			self:_saveSoon()
-		end,
-	})
-	win:AddToggle({
-		Name = "No sun glare", Default = self.BlurSunGuard == true,
-		Callback = function(on)
-			self.BlurSunGuard = on
-			self:_saveSoon()
-		end,
-	})
 	win:AddToggle({
 		Name = "Blur auto-align", Default = self.BlurAlign,
 		Callback = function(on)
@@ -7935,7 +7887,6 @@ local TINT_PRESETS = {
 	{ Name = "Forest", Color = Color3.fromRGB(16, 42, 34) },
 	{ Name = "Wine", Color = Color3.fromRGB(56, 20, 34) },
 	{ Name = "Black", Color = Color3.fromRGB(8, 8, 10) },
-	{ Name = "Oled Black", Color = Color3.fromRGB(0, 0, 0) },
 }
 
 -- the pages of the assistant; their elements apply live (the UI rebuilds itself for color changes)
@@ -8514,36 +8465,7 @@ end
 -- region blur: invisible glass parts right in front of the camera (one per slice of every UI rectangle) + a
 -- DepthOfField that only blurs what is nearer than ~1.6 studs. so only the pixels behind the UI get blurred.
 local BLUR_DEPTH = 0.35 -- distance of the glass parts in front of the camera (studs)
-local BLUR_STEPS = 9 -- slices per rounded corner (0.30.2: 5 -> 9, the steps left small sharp wedges in the corners)
-local BLUR_PART_T = 0.98
--- 0.30.2 sun guard: DepthOfField blurs in HDR, the sun disc is many times brighter than white, so blurring it spreads
--- that light into a big white glare behind the panel. a panel the sun (not hidden by the world) sits behind, or close
--- to, is left out of the blur for that moment: there the sun is sharp like without blur
-local function sunOnScreen(self, cam)
-	local okL, Lighting = pcall(game.GetService, game, "Lighting")
-	if not okL then return nil end
-	local okD, dir = pcall(function() return Lighting:GetSunDirection() end)
-	if not okD or typeof(dir) ~= "Vector3" or dir.Y < -0.05 then return nil end -- below the horizon
-	local origin = cam.CFrame.Position
-	local v, on = cam:WorldToViewportPoint(origin + dir * 5000)
-	if not on or v.Z <= 0 then return nil end
-	local now = os.clock()
-	if not self._sunAt or now - self._sunAt > 0.12 then -- ray towards the sun, ~8x per second is plenty
-		self._sunAt = now
-		local params = self._sunParams
-		if not params then
-			params = RaycastParams.new()
-			params.FilterType = Enum.RaycastFilterType.Exclude
-			self._sunParams = params
-		end
-		local lp = Players.LocalPlayer
-		params.FilterDescendantsInstances = { cam, lp and lp.Character }
-		local okR, hit = pcall(function() return workspace:Raycast(origin, dir * 5000, params) end)
-		self._sunHidden = okR and hit ~= nil
-	end
-	if self._sunHidden then return nil end
-	return Vector2.new(v.X, v.Y)
-end
+local BLUR_STEPS = 5 -- slices per rounded corner
 
 -- a rounded rectangle as a few plain rectangles (x, y, w, h in px relative to its top-left corner)
 local function blurSlices(w, h, r)
@@ -8570,8 +8492,7 @@ local function newBlurPart()
 	p.CastShadow = false
 	p.Locked = true
 	p.Material = Enum.Material.Glass
-	p.Transparency = BLUR_PART_T
-	p.Reflectance = 0
+	p.Transparency = 0.98
 	p.Color = Color3.new(0, 0, 0)
 	p.Size = Vector3.new(0.01, 0.01, 0.001)
 	p.Parent = workspace.CurrentCamera
@@ -8749,7 +8670,7 @@ function RailUI:_blurFrame(rec, pos, size, radius, cam)
 		local b = plane(pos.X + sl[1] + sl[3] + 0.5, pos.Y + sl[2] + sl[4] + 0.5)
 		local d = b - a
 		local part = rec.parts[i]
-		part.Transparency = self.BlurDebug and 0.55 or BLUR_PART_T
+		part.Transparency = self.BlurDebug and 0.55 or 0.98
 		part.Color = self.BlurDebug and Color3.fromRGB(255, 40, 40) or Color3.new(0, 0, 0)
 		part.Size = Vector3.new(math.max(math.abs(d:Dot(right)), 0.001), math.max(math.abs(d:Dot(up)), 0.001), 0.001)
 		part.CFrame = CFrame.fromMatrix((a + b) / 2, right, up)
@@ -8803,41 +8724,6 @@ function RailUI:_blurInfo()
 	self._blurInfoEl:SetText(text) -- changes nothing when the text is the same
 end
 
--- which sides of a panel have far background (sky / scenery past the in-focus range) right next to them.
--- 3 rays a few px outside every side, refreshed ~6x per second per panel; returns { l, r, t, b } booleans
-local BLUR_FOCUS_END = 3000 -- studs: nothing hit up to here = open sky
-function RailUI:_blurFarSides(rec, pos, size, cam)
-	local now = os.clock()
-	if rec.far and rec.farAt and now - rec.farAt < 0.16 then return rec.far end
-	rec.farAt = now
-	local params = self._farParams
-	if not params then
-		params = RaycastParams.new()
-		params.FilterType = Enum.RaycastFilterType.Exclude
-		self._farParams = params
-	end
-	local lp = Players.LocalPlayer
-	params.FilterDescendantsInstances = { cam, lp and lp.Character }
-	local function far(x, y)
-		local ray = cam:ViewportPointToRay(x, y)
-		local ok, hit = pcall(function() return workspace:Raycast(ray.Origin, ray.Direction * BLUR_FOCUS_END, params) end)
-		return ok and hit == nil
-	end
-	local o = 8 -- px outside the edge
-	local x0, y0, x1, y1 = pos.X, pos.Y, pos.X + size.X, pos.Y + size.Y
-	local function side(ax, ay, bx, by)
-		for _, k in ipairs({ 0.1, 0.5, 0.9 }) do
-			if far(ax + (bx - ax) * k, ay + (by - ay) * k) then return true end
-		end
-		return false
-	end
-	rec.far = {
-		l = side(x0 - o, y0, x0 - o, y1), r = side(x1 + o, y0, x1 + o, y1),
-		t = side(x0, y0 - o, x1, y0 - o), b = side(x0, y1 + o, x1, y1 + o),
-	}
-	return rec.far
-end
-
 function RailUI:_blurStep()
 	if self._destroyed then return end
 	self:_gfxStep()
@@ -8876,32 +8762,19 @@ function RailUI:_blurStep()
 	local vp = cam.ViewportSize
 	local used = {}
 	local ins = self.BlurInset
-	local insX = ins + math.floor((self.BlurInsetX or BLUR_DEFAULT_INSET_X) * base + 0.5) -- sides bleed more (0.30.2)
-	local sunPt = self.BlurSunGuard == true and sunOnScreen(self, cam) or nil
-	local sunM = 30 + 70 * base -- px around a panel in which the sun still glares into it
-	local farEx = math.floor((self.BlurInsetFar or BLUR_DEFAULT_INSET_FAR) * base + 0.5)
-	local off = Vector2.new(self.BlurOffX + insX, self.BlurOffY + ins) + self:_viewportShift(cam)
+	local off = Vector2.new(self.BlurOffX + ins, self.BlurOffY + ins) + self:_viewportShift(cam)
 	for _, t in ipairs(self:_blurTargets()) do
 		local f = t.frame
 		local pos = f.AbsolutePosition + off
-		local size = f.AbsoluteSize - Vector2.new(insX * 2, ins * 2)
+		local size = f.AbsoluteSize - Vector2.new(ins * 2, ins * 2)
 		local radius = math.max(t.radius - ins, 0)
-		local nearSun = sunPt ~= nil and sunPt.X > pos.X - sunM and sunPt.X < pos.X + size.X + sunM and sunPt.Y > pos.Y - sunM and sunPt.Y < pos.Y + size.Y + sunM
-		if not nearSun and t.alpha > 0.03 and size.X > 2 and size.Y > 2 and pos.Y + size.Y > 0 and pos.Y < vp.Y and pos.X + size.X > 0 and pos.X < vp.X then
+		if t.alpha > 0.03 and size.X > 2 and size.Y > 2 and pos.Y + size.Y > 0 and pos.Y < vp.Y and pos.X + size.X > 0 and pos.X < vp.X then
 			used[f] = true
 			maxA = math.max(maxA, t.alpha)
 			local rec = self._blurRecs[f]
 			if not rec then
 				rec = { parts = {}, key = "" }
 				self._blurRecs[f] = rec
-			end
-			if farEx > 0 then
-				local fs = self:_blurFarSides(rec, pos, size, cam)
-				local l, r, tp, bt = fs.l and farEx or 0, fs.r and farEx or 0, fs.t and farEx or 0, fs.b and farEx or 0
-				if l + r + tp + bt > 0 and size.X - l - r > 2 and size.Y - tp - bt > 2 then
-					pos = pos + Vector2.new(l, tp)
-					size = size - Vector2.new(l + r, tp + bt)
-				end
 			end
 			self:_blurFrame(rec, pos, size, radius, cam)
 		end
@@ -8934,7 +8807,7 @@ function RailUI:BlurDiag()
 	end
 	local cam = workspace.CurrentCamera
 	add("[RailUI] blur diag v" .. RailUI.Version)
-	add("mode:", self.BlurMode, "| size:", self.BlurSize, "| align:", self.BlurAlign, "| inset:", self.BlurInset, "| inset sides:", self.BlurInsetX, "| inset over sky:", self.BlurInsetFar,
+	add("mode:", self.BlurMode, "| size:", self.BlurSize, "| align:", self.BlurAlign, "| inset:", self.BlurInset,
 		"| offset:", self.BlurOffX, self.BlurOffY, "| debug:", self.BlurDebug)
 	if not cam then
 		add("no camera")
