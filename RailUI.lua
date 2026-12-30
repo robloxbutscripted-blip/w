@@ -532,8 +532,8 @@ end
 
 --// theme ------------------------------------------------------------------
 local Theme = {
-	Glass = Color3.fromRGB(22, 26, 40),
-	GlassTransparency = 0.45,
+	Glass = Color3.fromRGB(0, 0, 0),
+	GlassTransparency = 0.25,
 	Item = Color3.new(1, 1, 1), -- white tint on glass
 	ItemTransparency = 0.93,
 	ItemHover = 0.86,
@@ -7887,6 +7887,7 @@ local TINT_PRESETS = {
 	{ Name = "Forest", Color = Color3.fromRGB(16, 42, 34) },
 	{ Name = "Wine", Color = Color3.fromRGB(56, 20, 34) },
 	{ Name = "Black", Color = Color3.fromRGB(8, 8, 10) },
+    { Name = "OLED Black", Color = Color3.fromRGB(0, 0, 0) },
 }
 
 -- the pages of the assistant; their elements apply live (the UI rebuilds itself for color changes)
